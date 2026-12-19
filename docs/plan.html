@@ -1,0 +1,1377 @@
+<title>Twenty × Chatwoot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+
+<style>
+  :root {
+    --ground: #f4f6f8;
+    --surface: #ffffff;
+    --surface-sunk: #eceff3;
+    --ink: #14181f;
+    --ink-soft: #4c5765;
+    --ink-faint: #77828f;
+    --rule: #dde2e8;
+    --rule-strong: #c3cbd4;
+    --twenty: #3a45d6;
+    --twenty-wash: #e9eaff;
+    --chatwoot: #0d8478;
+    --chatwoot-wash: #dff2ef;
+    --warn: #a35a00;
+    --warn-wash: #fbeedd;
+    --stop: #ad2a20;
+    --stop-wash: #fbe6e4;
+    --ok: #2c7a3f;
+
+    --f-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+    --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #0d1015;
+      --surface: #151a21;
+      --surface-sunk: #1c222b;
+      --ink: #e7ebf0;
+      --ink-soft: #a8b3c0;
+      --ink-faint: #7d8896;
+      --rule: #262d38;
+      --rule-strong: #38414e;
+      --twenty: #8a94ff;
+      --twenty-wash: #1e2340;
+      --chatwoot: #3ad5c1;
+      --chatwoot-wash: #10302e;
+      --warn: #e3a74d;
+      --warn-wash: #33270f;
+      --stop: #ff7a6e;
+      --stop-wash: #351917;
+      --ok: #63c47c;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #0d1015;
+    --surface: #151a21;
+    --surface-sunk: #1c222b;
+    --ink: #e7ebf0;
+    --ink-soft: #a8b3c0;
+    --ink-faint: #7d8896;
+    --rule: #262d38;
+    --rule-strong: #38414e;
+    --twenty: #8a94ff;
+    --twenty-wash: #1e2340;
+    --chatwoot: #3ad5c1;
+    --chatwoot-wash: #10302e;
+    --warn: #e3a74d;
+    --warn-wash: #33270f;
+    --stop: #ff7a6e;
+    --stop-wash: #351917;
+    --ok: #63c47c;
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--f-body);
+    font-size: 15px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 20px 96px;
+  }
+
+  @media (min-width: 1060px) {
+    .shell {
+      grid-template-columns: 214px minmax(0, 1fr);
+      gap: 56px;
+      padding: 0 32px 120px;
+    }
+  }
+
+  /* ---------- masthead ---------- */
+  .masthead {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--rule-strong);
+    padding: 56px 0 28px;
+    margin-bottom: 44px;
+  }
+  .kicker {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 0 0 18px;
+  }
+  .masthead h1 {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: clamp(34px, 5.2vw, 54px);
+    line-height: 1.04;
+    letter-spacing: -0.022em;
+    margin: 0 0 16px;
+    text-wrap: balance;
+  }
+  .masthead h1 .x { color: var(--ink-faint); font-weight: 500; }
+  .standfirst {
+    font-size: 17px;
+    color: var(--ink-soft);
+    max-width: 60ch;
+    margin: 0 0 30px;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 28px;
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--ink-faint);
+  }
+  .meta-row b { color: var(--ink-soft); font-weight: 500; }
+
+  /* ---------- toc ---------- */
+  .toc {
+    display: none;
+  }
+  @media (min-width: 1060px) {
+    .toc {
+      display: block;
+      position: sticky;
+      top: 24px;
+      align-self: start;
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+      padding-bottom: 24px;
+    }
+  }
+  .toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; counter-reset: toc; }
+  .toc a {
+    display: grid;
+    grid-template-columns: 24px 1fr;
+    gap: 6px;
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    line-height: 1.35;
+    padding: 5px 6px;
+    border-radius: 4px;
+    border-left: 2px solid transparent;
+  }
+  .toc a:hover { color: var(--ink); background: var(--surface-sunk); }
+  .toc a span { font-family: var(--f-mono); color: var(--ink-faint); font-size: 11px; }
+  .toc a:focus-visible { outline: 2px solid var(--twenty); outline-offset: 1px; }
+
+  /* ---------- sections ---------- */
+  main { min-width: 0; }
+  section { margin-bottom: 60px; scroll-margin-top: 24px; }
+  section > h2 {
+    font-family: var(--f-display);
+    font-weight: 600;
+    font-size: 25px;
+    letter-spacing: -0.014em;
+    line-height: 1.2;
+    margin: 0 0 6px;
+    text-wrap: balance;
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    align-items: baseline;
+  }
+  section > h2 .num {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-faint);
+  }
+  .sec-sub {
+    margin: 0 0 24px 34px;
+    color: var(--ink-faint);
+    font-size: 13.5px;
+    max-width: 62ch;
+  }
+  section > *:not(h2):not(.sec-sub) { margin-left: 0; }
+  @media (min-width: 700px) {
+    section > *:not(h2) { margin-left: 34px; }
+  }
+  h3 {
+    font-family: var(--f-display);
+    font-weight: 600;
+    font-size: 16.5px;
+    letter-spacing: -0.006em;
+    margin: 30px 0 8px;
+  }
+  h4 {
+    font-family: var(--f-mono);
+    font-weight: 600;
+    font-size: 11.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin: 24px 0 8px;
+  }
+  p { margin: 0 0 14px; max-width: 68ch; }
+  ul, ol { margin: 0 0 16px; padding-left: 20px; max-width: 68ch; }
+  li { margin-bottom: 6px; }
+  li::marker { color: var(--ink-faint); }
+  a { color: var(--twenty); text-underline-offset: 2px; }
+  strong { font-weight: 600; }
+  code {
+    font-family: var(--f-mono);
+    font-size: 0.855em;
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.08em 0.34em;
+    word-break: break-word;
+  }
+
+  /* ---------- findings ---------- */
+  .finding {
+    display: grid;
+    gap: 4px;
+    padding: 16px 18px;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--rule-strong);
+    margin-bottom: 12px;
+  }
+  .finding.stop { border-left-color: var(--stop); }
+  .finding.warn { border-left-color: var(--warn); }
+  .finding.ok { border-left-color: var(--ok); }
+  .finding h3 { margin: 0; font-size: 15.5px; font-family: var(--f-body); font-weight: 600; }
+  .finding p { margin: 0; font-size: 14px; color: var(--ink-soft); max-width: none; }
+  .finding .verdict {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--ink);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--rule);
+  }
+  .finding .verdict b { color: var(--twenty); font-weight: 600; }
+
+  /* ---------- tables ---------- */
+  .scroller { overflow-x: auto; margin-bottom: 20px; border: 1px solid var(--rule); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 560px; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  thead th {
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 500;
+    background: var(--surface-sunk);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td code { font-size: 12px; }
+  .num-col { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .chip {
+    display: inline-block;
+    font-family: var(--f-mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    padding: 1px 7px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .chip.ce { background: var(--chatwoot-wash); color: var(--chatwoot); }
+  .chip.ee { background: var(--stop-wash); color: var(--stop); }
+  .chip.risk { background: var(--warn-wash); color: var(--warn); }
+  .chip.tw { background: var(--twenty-wash); color: var(--twenty); }
+  .chip.out { background: var(--surface-sunk); color: var(--ink-faint); border: 1px solid var(--rule); }
+
+  /* ---------- figures ---------- */
+  figure { margin: 26px 0 28px; }
+  figure svg { display: block; width: 100%; max-width: 100%; height: auto; color: var(--ink-soft); }
+  figcaption {
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    margin-top: 10px;
+    max-width: 66ch;
+    border-top: 1px solid var(--rule);
+    padding-top: 8px;
+  }
+  .fig-frame { background: var(--surface); border: 1px solid var(--rule); padding: 18px 16px 8px; overflow-x: auto; }
+
+  /* ---------- tree ---------- */
+  pre.tree {
+    font-family: var(--f-mono);
+    font-size: 12px;
+    line-height: 1.75;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 18px 20px;
+    overflow-x: auto;
+    margin: 0 0 20px;
+    color: var(--ink-soft);
+  }
+  pre.tree b { color: var(--ink); font-weight: 600; }
+  pre.tree i { color: var(--ink-faint); font-style: normal; }
+  pre.tree u { text-decoration: none; color: var(--twenty); font-weight: 500; }
+
+  /* ---------- phases ---------- */
+  .phase {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 20px;
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .phase:last-of-type { border-bottom: 1px solid var(--rule); }
+  .phase-tag { font-family: var(--f-mono); font-size: 11.5px; color: var(--ink-faint); line-height: 1.5; }
+  .phase-tag b { display: block; color: var(--twenty); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+  .phase h3 { margin: 0 0 6px; font-size: 15.5px; }
+  .phase p { margin: 0 0 8px; font-size: 14px; color: var(--ink-soft); }
+  .phase ul { margin: 0; font-size: 13.5px; color: var(--ink-soft); }
+  .deliver {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--ink);
+    margin-top: 10px;
+  }
+  .deliver::before { content: "▸ entregable  "; color: var(--ink-faint); }
+
+  /* ---------- callout ---------- */
+  .callout {
+    background: var(--surface-sunk);
+    border: 1px solid var(--rule);
+    padding: 16px 18px;
+    margin: 0 0 20px;
+  }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout h4 { margin-top: 0; }
+
+  .qbox { border: 1px solid var(--rule); background: var(--surface); padding: 16px 18px; margin-bottom: 12px; }
+  .qbox h3 { margin: 0 0 6px; font-size: 15px; font-family: var(--f-body); }
+  .qbox p { margin: 0; font-size: 13.5px; color: var(--ink-soft); max-width: none; }
+  .qbox .rec { display: block; margin-top: 8px; font-family: var(--f-mono); font-size: 11.5px; color: var(--twenty); }
+
+  footer {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--rule-strong);
+    padding-top: 20px;
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="shell">
+
+  <header class="masthead">
+    <p class="kicker">Plan de integración · v2.0 · 5 sep 2026 · construido y verificado</p>
+    <h1>Twenty <span class="x">×</span> Chatwoot</h1>
+    <p class="standfirst">Un CRM con bandeja omnicanal propia: Twenty pone la interfaz, los datos comerciales y los workspaces; Chatwoot pone los canales, las colas y la entrega. Sin forkear ninguno de los dos. <strong>Funcionando de punta a punta con Telegram real desde el 5 de septiembre.</strong></p>
+    <div class="meta-row">
+      <span><b>Twenty</b> v2.37.0 · AGPL-3.0 + excepción de apps</span>
+      <span><b>Chatwoot</b> v4.17.1 · MIT (CE) + <code>enterprise/</code> comercial</span>
+      <span><b>Repo</b> DanielRojas-hub/omnichannel-crm-suite</span>
+    </div>
+  </header>
+
+  <div class="callout" style="margin:24px auto 0;max-width:960px">
+    <h4>Este es el plan de origen, no la verdad viva</h4>
+    <p>Se escribió el 4 de septiembre de 2026 y se cerró el 5. Lo que decía y resultó falso se marca en el texto con una corrección fechada; lo que cambió después vive en <code>ESQUEMA.md</code>, en <code>docs/adr/</code>, en <code>docs/pendientes.md</code> y en los issues. Cuando este documento y aquellos no coincidan, mandan aquellos.</p>
+  </div>
+
+  <nav class="toc" aria-label="Índice">
+    <ol>
+      <li><a href="#s1"><span>01</span>Lo que cambia del enunciado</a></li>
+      <li><a href="#s2"><span>02</span>Arquitectura</a></li>
+      <li><a href="#s3"><span>03</span>El módulo Chat por dentro</a></li>
+      <li><a href="#s4"><span>04</span>Estructura del repositorio</a></li>
+      <li><a href="#s5"><span>05</span>Actualizaciones upstream</a></li>
+      <li><a href="#s6"><span>06</span>Un Chatwoot por workspace</a></li>
+      <li><a href="#s7"><span>07</span>Modelo de datos</a></li>
+      <li><a href="#s8"><span>08</span>Matriz de canales</a></li>
+      <li><a href="#s9"><span>09</span>Twilio</a></li>
+      <li><a href="#s10"><span>10</span>Email: quién hace qué</a></li>
+      <li><a href="#s11"><span>11</span>Lo que Chatwoot trae gratis</a></li>
+      <li><a href="#s12"><span>12</span>Despliegue</a></li>
+      <li><a href="#s13"><span>13</span>Roadmap</a></li>
+      <li><a href="#s14"><span>14</span>Riesgos</a></li>
+      <li><a href="#s15"><span>15</span>Decisiones</a></li>
+      <li><a href="#s16"><span>16</span>Lo que enseñó construirlo</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <!-- ============ 1 ============ -->
+    <section id="s1">
+      <h2><span class="num">01</span>Lo que cambia respecto del enunciado</h2>
+      <p class="sec-sub">Cinco hallazgos de la lectura del código de ambos proyectos que mueven el plan antes de escribir una línea.</p>
+
+      <div class="finding stop">
+        <h3>El canal de voz de Chatwoot no existe en Community Edition</h3>
+        <p>Todo el subsistema de llamadas vive en <code>enterprise/app/services/voice/**</code> y <code>enterprise/app/controllers/twilio/voice_controller.rb</code>, bajo la licencia comercial de Chatwoot, y además está detrás del flag <code>channel_voice</code> marcado <code>premium: true</code> en <code>config/features.yml</code>. La migración <code>20260326120000</code> lo movió dentro de <code>channel_twilio_sms</code>: voz <em>es</em> Twilio, pero es Twilio de pago.</p>
+        <p class="verdict"><b>Decisión →</b> voz queda descartada del producto, en la v1 y en adelante. No se compra licencia ni se construye una alternativa.</p>
+      </div>
+
+      <div class="finding warn">
+        <h3>«Twenty Pro» no es una edición instalable</h3>
+        <p>Pro / Organization / Enterprise son planes del <em>cloud</em> de Twenty. En self-hosting instalás el repositorio completo: objetos y campos ilimitados, workflows, agentes de IA y la plataforma de apps ya vienen incluidos. Lo único que pide una <em>enterprise key</em> son los ficheros marcados <code>/* @license Enterprise */</code> — SSO SAML/OIDC y proveedores de IA propios más allá de 25 usuarios (<code>MAX_SEATS_WITHOUT_ENTERPRISE_KEY</code>).</p>
+        <p class="verdict"><b>Decisión →</b> self-hosted da todo lo que necesitamos. La licencia solo entra si querés SSO corporativo.</p>
+      </div>
+
+      <div class="finding ok">
+        <h3>Twenty tiene plataforma de apps, y su licencia la protege explícitamente</h3>
+        <p>Existe <code>twenty-sdk</code> con <code>defineObject</code>, <code>defineFrontComponent</code>, <code>defineLogicFunction</code>, <code>definePageLayout</code>, <code>defineNavigationMenuItem</code>, roles y permisos. Las apps oficiales de Slack, Linear y Discord viven así dentro del monorepo. Y la <em>Twenty Application Exception</em> del LICENSE dice que una app que habla por las interfaces publicadas <strong>no queda contaminada por AGPL</strong>.</p>
+        <p class="verdict"><b>Decisión →</b> el módulo Chat es una app de Twenty, no un fork. Cero conflictos de merge en cada release.</p>
+      </div>
+
+      <div class="finding warn">
+        <h3>El sandbox de los front components tiene límites reales</h3>
+        <p>Corren en un Web Worker dentro de un iframe <code>sandbox="allow-scripts"</code> de origen opaco, pintando por remote-dom con los componentes nativos de Twenty. Lo bueno: el resultado <em>es</em> UI de Twenty, no un iframe con estética ajena. Lo caro: no hay <code>ResizeObserver</code> ni <code>IntersectionObserver</code>, no hay portales (Radix/MUI no abren popovers), <code>ref.focus()</code> lanza, <code>document.activeElement</code> es <code>undefined</code>, no hay bytes de archivos (solo <code>uploadFile</code>) y las llamadas a terceros salen con <code>Origin: null</code>.</p>
+        <p class="verdict"><b>Decisión →</b> UI propia con primitivas simples y estado controlado; todo el tráfico a Chatwoot pasa por logic functions; refresco por polling, con WebSocket como optimización a validar.</p>
+      </div>
+
+      <div class="finding ok">
+        <h3>Chatwoot ya trae multi-tenancy y SSO para lo que pedís</h3>
+        <p>La Platform API crea cuentas, usuarios y membresías por API, devuelve un <strong>link mágico de login</strong> (<code>GET /platform/api/v1/users/{id}/login</code>) y un <strong>token por usuario</strong> (<code>POST .../token</code>). Con eso, cada workspace de Twenty tiene su cuenta aislada y cada agente escribe en Chatwoot con su propia identidad.</p>
+        <p class="verdict"><b>Decisión →</b> una sola instancia de Chatwoot, una <code>Account</code> por workspace. Sin contenedores por cliente.</p>
+      </div>
+    </section>
+
+    <!-- ============ 2 ============ -->
+    <section id="s2">
+      <h2><span class="num">02</span>Arquitectura</h2>
+      <p class="sec-sub">Tres piezas nuestras entre dos upstreams que nunca tocamos.</p>
+
+      <figure>
+        <div class="fig-frame">
+          <svg viewBox="0 0 900 470" role="img" aria-label="Diagrama del camino de un mensaje: los canales entran a Chatwoot, Chatwoot dispara un webhook a una logic function de la app, que escribe registros espejo en Twenty, la interfaz de Twenty consulta por polling y la respuesta del agente vuelve a Chatwoot con el token de ese agente" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <polygon points="0,1 10,5 0,9" fill="currentColor"></polygon>
+              </marker>
+              <marker id="ah-tw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <polygon points="0,1 10,5 0,9" fill="var(--twenty)"></polygon>
+              </marker>
+            </defs>
+
+            <!-- band labels -->
+            <text x="16" y="24" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1.2" fill="currentColor" opacity="0.62">CANALES</text>
+            <text x="228" y="24" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1.2" fill="var(--chatwoot)">CHATWOOT CE</text>
+            <text x="470" y="24" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1.2" fill="currentColor" opacity="0.62">NUESTRO CÓDIGO (dentro de Twenty)</text>
+            <text x="686" y="24" font-family="IBM Plex Mono, monospace" font-size="10.5" letter-spacing="1.2" fill="var(--twenty)">TWENTY</text>
+
+            <!-- channels -->
+            <rect x="16" y="38" width="176" height="232" rx="4" fill="none" stroke="currentColor" stroke-width="1" opacity="0.45"></rect>
+            <text x="34" y="66" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">WhatsApp</text>
+            <text x="34" y="90" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Instagram · Facebook</text>
+            <text x="34" y="114" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Telegram · LINE</text>
+            <text x="34" y="138" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">TikTok · SMS</text>
+            <text x="34" y="162" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Email compartido</text>
+            <text x="34" y="186" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Widget web</text>
+            <text x="34" y="222" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.6">un Inbox por canal</text>
+            <text x="34" y="242" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.6">y por workspace</text>
+
+            <!-- chatwoot -->
+            <rect x="228" y="38" width="192" height="232" rx="4" fill="var(--chatwoot-wash)" stroke="var(--chatwoot)" stroke-width="1.2"></rect>
+            <text x="248" y="66" font-family="Archivo, sans-serif" font-weight="600" font-size="13" fill="var(--chatwoot)">rails + sidekiq</text>
+            <line x1="248" y1="78" x2="400" y2="78" stroke="var(--chatwoot)" stroke-width="0.8" opacity="0.4"></line>
+            <text x="248" y="100" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Account (= workspace)</text>
+            <text x="248" y="124" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Inbox · Conversation</text>
+            <text x="248" y="148" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Message · Contact</text>
+            <text x="248" y="172" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Reglas · Macros · CSAT</text>
+            <text x="248" y="206" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--chatwoot)">manda en la entrega</text>
+            <text x="248" y="226" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--chatwoot)">y en el estado del canal</text>
+
+            <!-- logic functions -->
+            <rect x="456" y="38" width="180" height="232" rx="4" fill="var(--surface-sunk)" stroke="currentColor" stroke-width="1.2"></rect>
+            <text x="474" y="66" font-family="Archivo, sans-serif" font-weight="600" font-size="13" fill="currentColor">logic functions</text>
+            <line x1="474" y1="78" x2="618" y2="78" stroke="currentColor" stroke-width="0.8" opacity="0.35"></line>
+            <text x="474" y="100" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">receptor de webhooks</text>
+            <text x="474" y="124" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">proxy autenticado</text>
+            <text x="474" y="148" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">match de contactos</text>
+            <text x="474" y="172" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">aprovisionamiento</text>
+            <text x="474" y="206" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.6">corren con el rol de la</text>
+            <text x="474" y="226" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.6">app · sin API key extra</text>
+
+            <!-- twenty -->
+            <rect x="672" y="38" width="212" height="232" rx="4" fill="var(--twenty-wash)" stroke="var(--twenty)" stroke-width="1.2"></rect>
+            <text x="692" y="66" font-family="Archivo, sans-serif" font-weight="600" font-size="13" fill="var(--twenty)">server + worker</text>
+            <line x1="692" y1="78" x2="864" y2="78" stroke="var(--twenty)" stroke-width="0.8" opacity="0.4"></line>
+            <text x="692" y="100" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Person · Company</text>
+            <text x="692" y="124" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">Opportunity · Task</text>
+            <text x="692" y="148" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">ChatConversation ✳</text>
+            <text x="692" y="172" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">ChatMessage ✳</text>
+            <text x="692" y="206" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--twenty)">✳ espejo consultable:</text>
+            <text x="692" y="226" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--twenty)">vistas, filtros, timeline</text>
+
+            <!-- forward arrows -->
+            <line x1="192" y1="154" x2="222" y2="154" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"></line>
+            <line x1="420" y1="154" x2="450" y2="154" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"></line>
+            <line x1="636" y1="154" x2="666" y2="154" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"></line>
+
+            <text x="207" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.75">①</text>
+            <text x="435" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.75">②</text>
+            <text x="651" y="146" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.75">③</text>
+
+            <!-- polling loop -->
+            <path d="M 780 270 L 780 316 L 546 316" fill="none" stroke="var(--twenty)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ah-tw)"></path>
+            <path d="M 546 300 L 780 300 L 780 274" fill="none" stroke="var(--twenty)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ah-tw)"></path>
+            <text x="663" y="292" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--twenty)">④ la UI consulta cada 3–5 s</text>
+
+            <!-- reply lane -->
+            <path d="M 780 270 L 780 380 L 324 380 L 324 274" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ah)"></path>
+            <text x="552" y="373" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor">⑤ respuesta del agente · POST /messages con SU token</text>
+
+            <!-- outbound -->
+            <path d="M 324 380 L 104 380 L 104 274" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.55" marker-end="url(#ah)"></path>
+            <text x="214" y="400" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.7">⑥ Chatwoot entrega al canal</text>
+
+            <!-- legend -->
+            <line x1="16" y1="432" x2="46" y2="432" stroke="currentColor" stroke-width="1.4"></line>
+            <text x="54" y="436" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">tráfico servidor a servidor</text>
+            <line x1="250" y1="432" x2="280" y2="432" stroke="var(--twenty)" stroke-width="1.4" stroke-dasharray="4 3"></line>
+            <text x="288" y="436" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--twenty)">tráfico del navegador (sandbox)</text>
+          </svg>
+        </div>
+        <figcaption>El mensaje entra por Chatwoot y sale por Chatwoot. Twenty solo ve un espejo consultable, y el navegador nunca habla directo con Chatwoot: todo pasa por logic functions que corren dentro de Twenty, con el rol de la app y sin necesitar credenciales propias.</figcaption>
+      </figure>
+
+      <h3>Los tres principios</h3>
+      <ol>
+        <li><strong>Upstreams intactos.</strong> Ni una línea modificada en Twenty ni en Chatwoot. Todo lo nuestro vive fuera y habla por APIs públicas. Es lo único que hace sostenible seguir dos proyectos que sacan release cada semana.</li>
+        <li><strong>Una sola fuente de verdad por dato.</strong> Chatwoot manda en la conversación y el canal; Twenty manda en la persona, la empresa y la oportunidad. Donde los dos tienen algo parecido (contactos), definimos dirección única y clave de correlación — nunca «sync bidireccional mágico».</li>
+        <li><strong>Credenciales solo del lado servidor, y ningún servicio intermedio.</strong> El sandbox del front component no ve ni un token de Chatwoot: cada llamada pasa por una logic function que resuelve <em>qué workspace sos</em> y <em>qué agente sos</em>. El plan preveía un servicio <code>bridge</code> aparte; al construirlo resultó innecesario, porque una logic function ya corre con el rol de la app y con las credenciales cifradas a mano. Un servicio externo solo habría añadido una API key de Twenty que crear, rotar y custodiar (§16).</li>
+      </ol>
+    </section>
+
+    <!-- ============ 3 ============ -->
+    <section id="s3">
+      <h2><span class="num">03</span>El módulo Chat por dentro</h2>
+      <p class="sec-sub">Qué se reconstruye con el sistema de diseño de Twenty y qué se reutiliza tal cual de Chatwoot.</p>
+
+      <p>Pediste el chat de Chatwoot pero con los patrones de Twenty por encima. Traducido a código: <strong>reutilizamos el modelo de dominio y las APIs de Chatwoot, y reconstruimos la capa visual</strong>. La UI de Chatwoot es Vue 3 + Tailwind; la de Twenty es React + Emotion con su propio design system. No hay forma de embeber una dentro de la otra sin que se note — y además el iframe del sandbox prohíbe <code>allow-same-origin</code>, así que el dashboard de Chatwoot ni siquiera cargaría ahí dentro.</p>
+
+      <div class="scroller">
+        <table>
+          <thead>
+            <tr><th>Pieza</th><th>Origen</th><th>Cómo llega a Twenty</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Lista de conversaciones con filtros, estados y asignación</td><td>Modelo y API de Chatwoot</td><td>Reconstruida como panel izquierdo del front component</td></tr>
+            <tr><td>Hilo de mensajes, notas privadas, menciones</td><td>API <code>/conversations/{id}/messages</code></td><td>Reconstruido con tipografía y espaciado de Twenty</td></tr>
+            <tr><td>Composer, respuestas rápidas, macros</td><td>Canned responses y macros de Chatwoot</td><td>Reconstruido; el catálogo lo sirve Chatwoot</td></tr>
+            <tr><td>Panel de contexto del contacto</td><td>—</td><td>Nativo de Twenty: Person, Company, Opportunity, notas y tareas</td></tr>
+            <tr><td>Configuración de inboxes y canales</td><td>Dashboard de Chatwoot</td><td>Los canales por credencial (Telegram, Twilio, LINE) se dan de alta desde <strong>Apps → Chat → Settings</strong>. Los que exigen OAuth, por enlace SSO al panel de Chatwoot</td></tr>
+            <tr><td>Reportes, help center, campañas</td><td>Dashboard de Chatwoot</td><td>Igual: SSO. Reconstruirlos no aporta al CRM</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <h4>Regla de reconstrucción</h4>
+        <p>Se reconstruye lo que un vendedor usa <em>todos los días junto al registro del cliente</em>. Se enlaza por SSO lo que un administrador toca <em>una vez por mes</em>. Esto recorta el trabajo de UI a una fracción y evita reimplementar medio Chatwoot.</p>
+      </div>
+
+      <div class="callout">
+        <h4>Corrección de la regla, tras construirlo</h4>
+        <p>La versión anterior de este plan decía que la configuración de canales no se reconstruía y se enlazaba entera por SSO. Al construirlo quedó claro que esa regla mezclaba dos cosas muy distintas. La buena es:</p>
+        <p><strong>Lo que es un formulario de credenciales se reconstruye; lo que es un handshake con un proveedor se enlaza.</strong></p>
+      </div>
+
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Canal</th><th>Qué pide dar de alta</th><th>Dónde se configura</th></tr></thead>
+          <tbody>
+            <tr><td>Telegram</td><td>un token de bot</td><td><span class="chip tw">en Twenty</span></td></tr>
+            <tr><td>Twilio · SMS y WhatsApp</td><td>SID y token, o API key</td><td><span class="chip tw">en Twenty</span></td></tr>
+            <tr><td>LINE</td><td>tres credenciales fijas</td><td><span class="chip tw">en Twenty</span></td></tr>
+            <tr><td>Instagram · Facebook · TikTok</td><td>autorización OAuth con el proveedor</td><td><span class="chip ce">en Chatwoot</span></td></tr>
+            <tr><td>Email</td><td>prueba de conexión IMAP, u OAuth de Google/Microsoft</td><td><span class="chip ce">en Chatwoot</span></td></tr>
+            <tr><td>WhatsApp por Meta Cloud API</td><td>verificación de número y de negocio</td><td><span class="chip ce">en Chatwoot</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Los tres primeros son campos de texto: reconstruirlos cuesta un formulario y le ahorra al administrador salir del CRM. Los otros son un intercambio con el proveedor —autorización, verificación de dominio, prueba de conexión— y reimplementarlos sería un proyecto en sí mismo sin aportar nada al CRM. El panel de ajustes de la app los lista explícitamente, con el motivo, para que nadie los busque donde no están.</p>
+
+      <h3>El panel de Chatwoot: qué queda ahí y quién entra</h3>
+      <p>El dashboard propio de Chatwoot sigue existiendo, y su existencia no es una decisión nuestra: el servicio de Rails tiene que ser público de todos modos para recibir los webhooks de Meta, Twilio y el resto, así que la interfaz viene incluida en el mismo servicio. Lo que sí decidimos es <strong>a quién se la mostramos y por dónde entra</strong>.</p>
+
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Se hace en el panel de Chatwoot</th><th>Por qué no se reconstruye en Twenty</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Conectar canales</strong> — dar de alta cada inbox de WhatsApp, Instagram, Facebook, Telegram, email…</td>
+              <td>Cada canal trae su propio asistente: OAuth de Meta, validación de credenciales de Twilio, prueba de conexión IMAP, sincronización de plantillas de WhatsApp. Reconstruirlos sería reimplementar una docena de flujos específicos de proveedor sin aportar nada al CRM. Un administrador lo hace una vez por canal</td>
+            </tr>
+            <tr>
+              <td><strong>Administrar el equipo de soporte</strong> — equipos, asignación automática, horarios de atención, respuestas rápidas, macros, reglas, etiquetas</td>
+              <td>Es configuración de la operación de soporte, no del CRM. Chatwoot ya tiene la pantalla y funciona</td>
+            </tr>
+            <tr>
+              <td><strong>Reportes de soporte</strong> — volumen, tiempo de primera respuesta, tiempo de resolución, rendimiento por agente, CSAT</td>
+              <td>Las métricas que un CRM necesita ver ya viven en Twenty gracias a los objetos espejo (§7). Estas otras son del jefe de soporte y se consultan en su sitio</td>
+            </tr>
+            <tr>
+              <td><strong>Campañas y Help Center</strong> — envíos masivos por WhatsApp, base de conocimiento pública</td>
+              <td>Productos completos por sí mismos. Reconstruirlos sería un proyecto aparte</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <h4>Quién entra, y por dónde</h4>
+        <p><strong>Solo administradores del workspace</strong>, controlado con el permiso nativo <strong>Aplicaciones</strong> de Twenty. <em>Corrección del 2026-09-05:</em> el plan decía «un permission flag del rol de la app (<code>definePermissionFlag</code>)», se intentó y no se puede hacer cumplir en esta versión de Twenty; el porqué está en <code>docs/pendientes.md</code>. Ni el vendedor ni el agente de soporte necesitan salir nunca de Twenty.</p>
+        <p>Se entra con el magic link de <code>GET /platform/api/v1/users/{id}/login</code>, sin segundo login, y <strong>siempre con enlace directo a la pantalla de ajustes concreta — nunca a la bandeja de conversaciones</strong>. Es una regla de producto, no un detalle: si un agente descubre la bandeja de Chatwoot y empieza a trabajar ahí, el CRM deja de ver las conversaciones y el proyecto entero pierde su razón de ser. Está anotado como riesgo en §14.</p>
+      </div>
+
+      <p>Un extra que sale gratis: las <strong>apps móviles oficiales de Chatwoot</strong> para iOS y Android apuntan a la misma instancia. Los agentes pueden atender desde el teléfono sin que construyamos nada — con la misma advertencia de arriba sobre dónde queda registrado el trabajo.</p>
+
+      <h3>Dos perfiles, dos superficies, los mismos datos</h3>
+      <p>El módulo tiene que servir por igual al <strong>vendedor</strong> —que atiende entre otras tareas, con la ficha del cliente al lado— y al <strong>agente de soporte</strong>, que vive en la bandeja ocho horas al día. No es la misma pantalla con más filtros: son dos superficies sobre el mismo modelo.</p>
+
+      <div class="scroller">
+        <table>
+          <thead><tr><th></th><th>Vendedor</th><th>Agente de soporte</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Entrada</strong></td><td>Pestaña «Conversaciones» en Person y Company</td><td>Página «Bandeja» a pantalla completa desde la sidebar</td></tr>
+            <tr><td><strong>Contexto</strong></td><td>Ya está en la ficha; el chat es el añadido</td><td>El contexto del cliente es el panel lateral; la cola es el centro</td></tr>
+            <tr><td><strong>Volumen</strong></td><td>Unas pocas conversaciones al día</td><td>Decenas en paralelo, con cola compartida</td></tr>
+            <tr><td><strong>Lo que exige</strong></td><td>Ver el hilo, responder, crear oportunidad o tarea</td><td>Atajos de teclado, cambio rápido entre conversaciones, estado de asignación siempre visible, lectura de no leídos sin recargar</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>La segunda columna es la que define el listón técnico.</strong> Atajos de teclado y navegación fluida entre conversaciones son justamente lo que el sandbox complica: sin foco programático no se puede devolver el cursor al composer tras cambiar de hilo, y el polling se nota más cuanto más rápido trabaja la persona. Por eso el spike de F0 se mide contra el agente de soporte, no contra el vendedor: si pasa esa vara, pasa las dos.</p>
+
+      <h3>Dónde aparece dentro de Twenty</h3>
+      <ul>
+        <li><strong>Entrada «Bandeja» en la barra lateral</strong> — <code>defineNavigationMenuItem</code> de tipo <code>PAGE_LAYOUT</code> apuntando a una página standalone con un widget <code>FRONT_COMPONENT</code> en modo <code>CANVAS</code>, que ocupa el viewport entero. Esta es la superficie del agente.</li>
+        <li><strong>Pestaña «Conversaciones» en Person y Company</strong> — <code>definePageLayoutTab</code> sobre los layouts estándar, sin tocar el core. Esta es la del vendedor.</li>
+        <li><strong>Acciones en Cmd+K</strong> — «Enviar WhatsApp a…», «Abrir conversación», «Crear oportunidad desde esta conversación». Cmd+K es del host, así que estos atajos funcionan aunque el sandbox limite los propios.</li>
+        <li><strong>Timeline del registro</strong> — <code>defineTimelineActivityType</code> para que las conversaciones aparezcan en la línea de tiempo junto a notas, emails y tareas.</li>
+      </ul>
+
+      <h3>Límites del sandbox que condicionan el diseño de la UI</h3>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Límite</th><th>Qué rompe</th><th>Cómo lo esquivamos</th></tr></thead>
+          <tbody>
+            <tr><td>Sin portales</td><td>Popovers de Radix, MUI, react-select</td><td>Overlays inline con <code>position: absolute</code>, o pasar un contenedor propio</td></tr>
+            <tr><td>Sin <code>ResizeObserver</code> / <code>IntersectionObserver</code></td><td>Scroll infinito automático, gráficos responsivos</td><td>Paginación por evento <code>scroll</code> (sí cruza al host) y CSS <code>@container</code></td></tr>
+            <tr><td><code>ref.focus()</code> lanza</td><td>Devolver el foco al composer tras enviar</td><td>Componentes controlados; se acepta la pérdida de foco o se propone la mejora upstream</td></tr>
+            <tr><td>Sin bytes de archivos</td><td>Previsualizar adjuntos antes de enviar</td><td><code>uploadFile</code> del host y luego adjuntar por la API</td></tr>
+            <tr><td><code>Origin: null</code> en fetch a terceros</td><td>Llamar a Chatwoot desde el navegador</td><td>Todo por logic function; además protege los tokens</td></tr>
+            <tr><td>CSS inyectado sin scope</td><td>Colisión de clases con Twenty</td><td>Prefijo obligatorio <code>cwx-</code>, prohibido el selector de elemento suelto</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Ninguno es bloqueante para un chat. Sí obligan a escribir la UI con primitivas simples en vez de traer una librería de componentes — que es exactamente lo que querías, porque las primitivas de Twenty vienen del propio host.</p>
+    </section>
+
+    <!-- ============ 4 ============ -->
+    <section id="s4">
+      <h2><span class="num">04</span>Estructura del repositorio</h2>
+      <p class="sec-sub">Un repo público, dos submódulos pineados a release, y todo lo nuestro alrededor.</p>
+
+<pre class="tree"><b>twenty-chatwoot-suite/</b>            <i># repo público · MIT en nuestro código</i>
+├─ README.md
+├─ <u>ESQUEMA.md</u>                       <i># el esquema vivo de la integración</i>
+├─ docs/
+│  ├─ plan.html · adr/ · runbooks/     <i># decisiones y operativa; y pendientes.md, el registro vivo</i>
+├─ <b>vendor/</b>                          <i># UPSTREAMS SIN TOCAR (git submodules)</i>
+│  ├─ twenty/                          <i># pin → tag twenty/v2.39.1 (era v2.37.0 al escribir esto)</i>
+│  └─ chatwoot/                        <i># pin → tag v4.17.1 (CE)</i>
+├─ patches/                            <i># si algún día un parche es inevitable</i>
+├─ <b>apps/chat-app/</b>                   <i># el módulo Chat · Twenty App (twenty-sdk)</i>
+│  └─ src/
+│     ├─ <u>application.config.ts</u>       <i># manifiesto + serverVariables</i>
+│     ├─ objects/ · indexes/           <i># los objetos espejo y sus índices únicos</i>
+│     ├─ fields/                       <i># campos añadidos a Person y Company</i>
+│     ├─ front-components/             <i># la UI del chat (React → remote-dom)</i>
+│     ├─ logic-functions/              <i># proxy, webhooks y aprovisionamiento</i>
+│     ├─ page-layouts/                 <i># página "Chat" + tabs en Person/Company</i>
+│     ├─ navigation-menu-items/        <i># entrada en la sidebar</i>
+│     ├─ command-menu-items/           <i># acciones de Cmd+K</i>
+│     └─ default-role.ts               <i># rol por defecto de la app</i>
+├─ infra/
+│  ├─ docker-compose.yml               <i># stack completo en tu máquina</i>
+│  └─ env/*.example
+└─ .github/workflows/
+   ├─ <u>upstream-watch.yml</u>             <i># detecta releases → abre PR</i>
+   └─ ci.yml                           <i># unidad + stack completo (deploy.yml espera al dominio estable)</i></pre>
+
+      <p><strong>Por qué submódulos y no fork:</strong> el contenido de <code>vendor/</code> queda idéntico byte a byte al release oficial. Actualizar es mover un pin y correr los tests de contrato. Si alguna vez hay que parchear algo, el parche vive en <code>patches/</code> como fichero versionado, se aplica en build y su existencia es visible — no un commit enterrado en un fork.</p>
+
+      <div class="callout">
+        <h4>Licencias del repo</h4>
+        <p><code>apps/chat-app</code> puede ser MIT: la <em>Application Exception</em> de Twenty cubre explícitamente lo que se construye con el SDK, y nuestro código solo consume APIs publicadas. Los submódulos conservan su licencia propia. El README debe decirlo en la primera pantalla, junto al aviso de que <code>vendor/chatwoot</code> se corre con <code>DISABLE_ENTERPRISE=true</code>.</p>
+      </div>
+    </section>
+
+    <!-- ============ 5 ============ -->
+    <section id="s5">
+      <h2><span class="num">05</span>Actualizaciones desde ambos upstreams</h2>
+      <p class="sec-sub">Cómo llegan los releases de Twenty y Chatwoot sin romper lo nuestro.</p>
+
+      <figure>
+        <div class="fig-frame">
+          <svg viewBox="0 0 900 220" role="img" aria-label="Ciclo de actualización: un release nuevo en Twenty o en Chatwoot dispara un chequeo semanal que abre un pull request moviendo el pin del submódulo, se corren los tests de contrato y recién ahí se despliega" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <polygon points="0,1 10,5 0,9" fill="currentColor"></polygon>
+              </marker>
+            </defs>
+
+            <rect x="10" y="26" width="150" height="46" rx="4" fill="var(--twenty-wash)" stroke="var(--twenty)" stroke-width="1.2"></rect>
+            <text x="85" y="46" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="var(--twenty)">release de Twenty</text>
+            <text x="85" y="63" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--twenty)">twenty/v2.38.0</text>
+
+            <rect x="10" y="112" width="150" height="46" rx="4" fill="var(--chatwoot-wash)" stroke="var(--chatwoot)" stroke-width="1.2"></rect>
+            <text x="85" y="132" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="var(--chatwoot)">release de Chatwoot</text>
+            <text x="85" y="149" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--chatwoot)">v4.18.0</text>
+
+            <path d="M 160 49 L 196 49 L 196 92 L 224 92" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah2)"></path>
+            <path d="M 160 135 L 196 135 L 196 92 L 224 92" fill="none" stroke="currentColor" stroke-width="1.3"></path>
+
+            <rect x="228" y="68" width="146" height="48" rx="4" fill="var(--surface-sunk)" stroke="currentColor" stroke-width="1.1"></rect>
+            <text x="301" y="88" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">chequeo semanal</text>
+            <text x="301" y="105" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">upstream-watch.yml</text>
+
+            <line x1="374" y1="92" x2="410" y2="92" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah2)"></line>
+
+            <rect x="414" y="68" width="146" height="48" rx="4" fill="var(--surface-sunk)" stroke="currentColor" stroke-width="1.1"></rect>
+            <text x="487" y="88" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">PR: mover el pin</text>
+            <text x="487" y="105" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">+ notas del release</text>
+
+            <line x1="560" y1="92" x2="596" y2="92" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah2)"></line>
+
+            <rect x="600" y="68" width="146" height="48" rx="4" fill="var(--surface-sunk)" stroke="currentColor" stroke-width="1.1"></rect>
+            <text x="673" y="88" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">tests de contrato</text>
+            <text x="673" y="105" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">API CW + API Twenty</text>
+
+            <line x1="746" y1="92" x2="782" y2="92" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah2)"></line>
+
+            <rect x="786" y="68" width="104" height="48" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+            <text x="838" y="88" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="currentColor">deploy</text>
+            <text x="838" y="105" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">staging → prod</text>
+
+            <path d="M 673 116 L 673 176 L 301 176 L 301 120" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#ah2)"></path>
+            <text x="487" y="192" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="currentColor" opacity="0.75">si falla: se ajusta la app, el pin no avanza</text>
+          </svg>
+        </div>
+        <figcaption>El pin de cada submódulo solo avanza cuando los tests de contrato pasan contra la versión nueva. Un release roto de cualquiera de los dos deja de ser una emergencia y pasa a ser un PR rojo.</figcaption>
+      </figure>
+
+      <h3>Reglas operativas</h3>
+      <ul>
+        <li><strong>Siempre tags, nunca ramas.</strong> Chatwoot desarrolla en <code>develop</code> y Twenty en <code>main</code>; seguir esas ramas es firmar por roturas diarias.</li>
+        <li><strong>Twenty</strong> soporta upgrades cross-version desde v1.23 y corre sus migraciones al arrancar: subir varias versiones de golpe está soportado.</li>
+        <li><strong>Chatwoot</strong> pide correr las migraciones explícitamente en cada salto de versión; el runbook lo automatiza.</li>
+        <li><strong>Tests de contrato</strong>: un set chico que verifica lo único que nos importa de cada API — crear cuenta por Platform API, listar conversaciones, enviar mensaje, recibir webhook, y del lado Twenty aplicar el manifiesto de la app y leer/escribir un registro.</li>
+        <li><strong>Ventana de actualización quincenal</strong> con backup de ambas bases antes de tocar nada.</li>
+      </ul>
+    </section>
+
+    <!-- ============ 6 ============ -->
+    <section id="s6">
+      <h2><span class="num">06</span>Un Chatwoot por workspace</h2>
+      <p class="sec-sub">El aislamiento que pediste, con una sola instancia que mantener.</p>
+
+      <figure>
+        <div class="fig-frame">
+          <svg viewBox="0 0 900 260" role="img" aria-label="Aprovisionamiento: al instalarse la app en un workspace, su hook post-instalación llama a la Platform API de Chatwoot para crear la cuenta, los usuarios agentes y sus membresías, y guarda el identificador de cuenta en el key-value store del workspace" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <polygon points="0,1 10,5 0,9" fill="currentColor"></polygon>
+              </marker>
+            </defs>
+
+            <rect x="10" y="92" width="164" height="60" rx="4" fill="var(--twenty-wash)" stroke="var(--twenty)" stroke-width="1.2"></rect>
+            <text x="92" y="117" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12.5" fill="var(--twenty)">workspace nuevo</text>
+            <text x="92" y="136" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="var(--twenty)">o app instalada</text>
+
+            <line x1="174" y1="122" x2="212" y2="122" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah3)"></line>
+            <text x="193" y="112" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.7">hook</text>
+
+            <rect x="216" y="92" width="150" height="60" rx="4" fill="var(--surface-sunk)" stroke="currentColor" stroke-width="1.2"></rect>
+            <text x="291" y="117" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor">hook de instalación</text>
+            <text x="291" y="136" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10" fill="currentColor" opacity="0.7">token de plataforma</text>
+
+            <path d="M 366 122 L 396 122 L 396 44 L 428 44" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah3)"></path>
+            <path d="M 366 122 L 396 122 L 396 122 L 428 122" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah3)"></path>
+            <path d="M 366 122 L 396 122 L 396 200 L 428 200" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah3)"></path>
+
+            <rect x="432" y="22" width="272" height="44" rx="4" fill="var(--chatwoot-wash)" stroke="var(--chatwoot)" stroke-width="1.1"></rect>
+            <text x="448" y="41" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--chatwoot)">POST /platform/api/v1/accounts</text>
+            <text x="448" y="57" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="currentColor">la cuenta del workspace</text>
+
+            <rect x="432" y="100" width="272" height="44" rx="4" fill="var(--chatwoot-wash)" stroke="var(--chatwoot)" stroke-width="1.1"></rect>
+            <text x="448" y="119" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--chatwoot)">POST /platform/api/v1/users</text>
+            <text x="448" y="135" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="currentColor">un agente por miembro</text>
+
+            <rect x="432" y="178" width="272" height="44" rx="4" fill="var(--chatwoot-wash)" stroke="var(--chatwoot)" stroke-width="1.1"></rect>
+            <text x="448" y="197" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="var(--chatwoot)">POST .../accounts/{id}/account_users</text>
+            <text x="448" y="213" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="currentColor">membresía y rol</text>
+
+            <path d="M 704 44 L 736 44 L 736 122 L 768 122" fill="none" stroke="currentColor" stroke-width="1.3"></path>
+            <path d="M 704 122 L 768 122" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#ah3)"></path>
+            <path d="M 704 200 L 736 200 L 736 122" fill="none" stroke="currentColor" stroke-width="1.3"></path>
+
+            <rect x="772" y="92" width="118" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"></rect>
+            <text x="831" y="114" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="currentColor">mapeo guardado</text>
+            <text x="831" y="132" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="currentColor" opacity="0.7">kv scope workspace</text>
+          </svg>
+        </div>
+        <figcaption>Cada workspace obtiene su cuenta aislada de Chatwoot en el momento de instalar la app. Los datos de un cliente nunca cruzan a otro, y sigue habiendo un solo Chatwoot que actualizar.</figcaption>
+      </figure>
+
+      <h3>Por qué una cuenta y no una instancia por cliente</h3>
+      <p>Chatwoot ya está construido como SaaS multi-cuenta: <code>Account</code> es su unidad de aislamiento y todos sus modelos cuelgan de ella. Levantar un contenedor de Rails + Sidekiq + Postgres + Redis por cada workspace multiplicaría el coste de infraestructura por cliente y el trabajo de actualizar por N. Si más adelante aparece un cliente que exige aislamiento físico de base de datos, la arquitectura no cambia: se levanta una segunda instancia y ese workspace apunta ahí, porque el mapeo ya es una variable del key-value.</p>
+
+      <h3>Identidad y sesión</h3>
+      <ul>
+        <li>Al instalar la app, su <strong>hook post-instalación</strong> crea la cuenta, el agente y el webhook de vuelta, y guarda <code>chatwoot.accountId</code> y <code>chatwoot.agentToken</code> en el key-value store del workspace. Es idempotente: también corre en cada actualización.</li>
+        <li>Cada miembro nuevo de Twenty dispara la creación de su usuario de Chatwoot; cada baja, su desactivación.</li>
+        <li>El token por usuario (<code>POST /platform/api/v1/users/{id}/token</code>) permite que <strong>los mensajes salgan firmados por el agente real</strong>, no por un bot genérico. Esto importa para reportes y para la experiencia del cliente final.</li>
+        <li>El link «Configurar canales» abre el dashboard de Chatwoot ya logueado con el link mágico de <code>GET /platform/api/v1/users/{id}/login</code>. Cero segundo login.</li>
+      </ul>
+    </section>
+
+    <!-- ============ 7 ============ -->
+    <section id="s7">
+      <h2><span class="num">07</span>Modelo de datos y quién manda</h2>
+      <p class="sec-sub">El mapeo completo, con dirección de sincronización y clave de correlación.</p>
+
+      <div class="scroller">
+        <table>
+          <thead>
+            <tr><th>Chatwoot</th><th>Twenty</th><th>Dirección</th><th>Clave de correlación</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Account</code></td><td><code>Workspace</code></td><td>Twenty → CW</td><td>kv <code>chatwoot_account_id</code></td></tr>
+            <tr><td><code>User</code> + <code>AccountUser</code></td><td><code>WorkspaceMember</code></td><td>Twenty → CW</td><td><code>custom_attributes.twenty_member_id</code></td></tr>
+            <tr><td><code>Contact</code></td><td><code>Person</code></td><td>bidireccional, con reglas</td><td><code>custom_attributes.twenty_person_id</code></td></tr>
+            <tr><td>dominio del contacto</td><td><code>Company</code></td><td>CW → Twenty (sugerencia)</td><td>dominio de email</td></tr>
+            <tr><td><code>Inbox</code></td><td><code>ChatInbox</code> ✳</td><td>CW → Twenty</td><td><code>inbox.id</code></td></tr>
+            <tr><td><code>Conversation</code></td><td><code>ChatConversation</code> ✳</td><td>CW → Twenty</td><td><code>conversation.id</code></td></tr>
+            <tr><td><code>Message</code></td><td><code>ChatMessage</code> ✳</td><td>CW → Twenty</td><td><code>message.id</code></td></tr>
+            <tr><td><code>Label</code></td><td>campo de <code>ChatConversation</code></td><td>CW → Twenty</td><td>nombre</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13px;color:var(--ink-faint)">✳ objetos creados por la app con <code>defineObject</code>; aparecen como objetos normales de Twenty, con vistas, filtros y permisos.</p>
+
+      <h3>Espejo parcial, no réplica</h3>
+      <p>En Twenty viven la conversación y sus mensajes recientes. El hilo largo y los adjuntos se piden a Chatwoot bajo demanda. Motivo: replicar años de mensajería en la base del CRM la infla sin que nadie consulte ese histórico desde una vista de CRM, y duplica el problema de retención de datos. Lo que sí queda en Twenty es lo que hace falta para <em>filtrar, reportar y ver en el timeline</em>.</p>
+
+      <h3>Resolución de contactos</h3>
+      <p>Es la parte que más se rompe en integraciones así, y merece reglas explícitas desde el día uno:</p>
+      <ol>
+        <li>Llega un mensaje. Chatwoot ya resolvió su <code>Contact</code> por identidad de canal (teléfono, ID de Instagram, email).</li>
+        <li>La logic function busca en Twenty por, en orden: <code>twenty_person_id</code> ya guardado → teléfono normalizado E.164 → email exacto.</li>
+        <li>Si hay un solo candidato, se enlaza y se escribe el ID en ambos lados.</li>
+        <li>Si hay varios o ninguno, <strong>no se adivina</strong>: se crea un enlace pendiente y la conversación aparece en la UI con un selector «vincular a…». El agente decide con un clic.</li>
+        <li>Un mismo <code>Person</code> puede tener varias identidades de canal — WhatsApp, Instagram y email son el mismo cliente. Ese es justamente el valor que Chatwoot le da al CRM.</li>
+      </ol>
+    </section>
+
+    <!-- ============ 8 ============ -->
+    <section id="s8">
+      <h2><span class="num">08</span>Matriz de canales</h2>
+      <p class="sec-sub">Estado real en el código de Chatwoot v4.17, no en la web de marketing.</p>
+
+      <div class="scroller">
+        <table>
+          <thead>
+            <tr><th>Canal</th><th>Implementación</th><th>CE</th><th>Qué hace falta</th><th class="num-col">Esfuerzo</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>WhatsApp</strong></td>
+              <td><code>Channel::Whatsapp</code> con proveedor <code>whatsapp_cloud</code> (Meta Cloud API) o <code>default</code> (360dialog); o <code>Channel::TwilioSms</code> con <code>medium: whatsapp</code></td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Meta Business verificado + número, o cuenta Twilio/360dialog. Plantillas aprobadas para iniciar conversación</td>
+              <td class="num-col">medio</td>
+            </tr>
+            <tr>
+              <td><strong>Instagram</strong></td>
+              <td><code>Channel::Instagram</code> (Instagram Login API, canal propio desde v4)</td>
+              <td><span class="chip ce">CE</span></td>
+              <td>App de Meta con permisos de mensajería + cuenta profesional vinculada</td>
+              <td class="num-col">medio</td>
+            </tr>
+            <tr>
+              <td><strong>Facebook</strong></td>
+              <td><code>Channel::FacebookPage</code></td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Misma app de Meta + página. Se resuelve junto con Instagram</td>
+              <td class="num-col">bajo</td>
+            </tr>
+            <tr>
+              <td><strong>Email</strong></td>
+              <td><code>Channel::Email</code> — IMAP/SMTP, reenvío, OAuth de Google y Microsoft</td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Un buzón <em>compartido</em>. Ver §10 antes de conectarlo</td>
+              <td class="num-col">bajo</td>
+            </tr>
+            <tr>
+              <td><strong>Telegram</strong></td>
+              <td><code>Channel::Telegram</code></td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Token de bot. El canal más rápido de demostrar</td>
+              <td class="num-col">bajo</td>
+            </tr>
+            <tr>
+              <td><strong>TikTok</strong></td>
+              <td><code>Channel::Tiktok</code>, flag <code>channel_tiktok</code> activo por defecto</td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Cuenta TikTok Business y app aprobada</td>
+              <td class="num-col">medio</td>
+            </tr>
+            <tr>
+              <td><strong>LINE</strong></td>
+              <td><code>Channel::Line</code></td>
+              <td><span class="chip ce">CE</span></td>
+              <td>LINE Official Account + canal de Messaging API</td>
+              <td class="num-col">bajo</td>
+            </tr>
+            <tr>
+              <td><strong>SMS</strong></td>
+              <td><code>Channel::TwilioSms</code> (<code>medium: sms</code>) o <code>Channel::Sms</code> (Bandwidth)</td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Número Twilio. Con tu cuenta, listo hoy</td>
+              <td class="num-col">bajo</td>
+            </tr>
+            <tr>
+              <td><strong>Voz</strong></td>
+              <td><code>enterprise/app/services/voice/**</code> sobre Twilio Voice, flag <code>channel_voice</code> marcado <code>premium</code></td>
+              <td><span class="chip out">descartado</span></td>
+              <td>Fuera del producto por decisión cerrada, no por una limitación pendiente de resolver. Ver §15</td>
+              <td class="num-col">—</td>
+            </tr>
+            <tr>
+              <td>Widget web</td>
+              <td><code>Channel::WebWidget</code> + SDK JS</td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Nada. Sale gratis y sirve para el sitio del cliente</td>
+              <td class="num-col">bajo</td>
+            </tr>
+            <tr>
+              <td>API genérica</td>
+              <td><code>Channel::Api</code></td>
+              <td><span class="chip ce">CE</span></td>
+              <td>La puerta para cualquier canal que Chatwoot no traiga</td>
+              <td class="num-col">bajo</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <h4>Orden sugerido de activación</h4>
+        <p>Telegram y widget web primero — no dependen de aprobaciones de terceros y sirven para demostrar el flujo completo el mismo día. Después WhatsApp por Twilio (ya tenés la cuenta), después Meta (Instagram + Facebook juntos, misma app), después SMS y LINE. TikTok al final, cuando haya demanda real.</p>
+      </div>
+    </section>
+
+    <!-- ============ 9 ============ -->
+    <section id="s9">
+      <h2><span class="num">09</span>Twilio</h2>
+      <p class="sec-sub">Qué te da tu cuenta de Twilio hoy, y qué no.</p>
+
+      <p>Twilio aparece en Chatwoot en tres lugares distintos, con estatus muy diferente:</p>
+
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Uso</th><th>Modelo</th><th>Estado</th><th>Notas</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>SMS</td>
+              <td><code>Channel::TwilioSms</code>, <code>medium: sms</code></td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Acepta número suelto o <code>messaging_service_sid</code> (preferido). Callback de estado de entrega incluido</td>
+            </tr>
+            <tr>
+              <td>WhatsApp</td>
+              <td><code>Channel::TwilioSms</code>, <code>medium: whatsapp</code></td>
+              <td><span class="chip ce">CE</span></td>
+              <td>Camino más corto a WhatsApp: Twilio ya hizo el trámite con Meta. Plantillas gestionadas por <code>content_templates</code></td>
+            </tr>
+            <tr>
+              <td>Voz</td>
+              <td><code>voice_enabled</code> + <code>twiml_app_sid</code> sobre el mismo canal, con toda la lógica en <code>enterprise/</code></td>
+              <td><span class="chip out">descartado</span></td>
+              <td>Conferencias, grabación, transcripción y softphone en el navegador, bajo licencia comercial. Se documenta como contexto de lo que hace tu cuenta de Twilio, no como algo que vayamos a usar</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Autenticación</h3>
+      <p>El modelo acepta <code>account_sid</code> + <code>auth_token</code>, o mejor <code>api_key_sid</code> + <code>api_key_secret</code>. <strong>Usá API Keys</strong>: se revocan sin tocar la cuenta y no exponen el auth token maestro. Chatwoot cifra el token en base si <code>ACTIVE_RECORD_ENCRYPTION_*</code> está configurado — no es opcional en producción, es parte del checklist de despliegue.</p>
+
+      <h3>Recomendación</h3>
+      <ul>
+        <li><strong>Fase 1 con Twilio para SMS y WhatsApp.</strong> Es lo que ya tenés y evita esperar aprobaciones de Meta para la demo.</li>
+        <li><strong>Evaluar migrar WhatsApp a Meta Cloud API después.</strong> Twilio cobra su margen por mensaje sobre lo que cobra Meta; con volumen, Cloud API sale bastante más barato y Chatwoot lo soporta nativo con <code>whatsapp_cloud</code>. La migración cambia el inbox, no la arquitectura.</li>
+        <li><strong>Voz: no.</strong> Tu cuenta de Twilio puede hacer llamadas, pero la voz no forma parte de este producto (§15). Si algún día entra, será una decisión nueva con su propio plan — no una extensión de este.</li>
+      </ul>
+    </section>
+
+    <!-- ============ 10 ============ -->
+    <section id="s10">
+      <h2><span class="num">10</span>Email: quién hace qué</h2>
+      <p class="sec-sub">Los dos sistemas hacen email, pero no el mismo email. Confundirlos duplica datos y molesta al usuario.</p>
+
+      <div class="scroller">
+        <table>
+          <thead><tr><th></th><th>Twenty</th><th>Chatwoot</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Qué conecta</strong></td><td>El buzón <em>personal</em> del vendedor: Gmail, Microsoft o IMAP/SMTP</td><td>Un buzón <em>compartido</em>: soporte@, hola@, ventas@</td></tr>
+            <tr><td><strong>Para qué</strong></td><td>Que el hilo con un cliente aparezca solo en su ficha, sin copiar y pegar</td><td>Que un equipo atienda una cola con asignación, estados y SLA</td></tr>
+            <tr><td><strong>Unidad</strong></td><td><code>MessageThread</code> en el timeline del registro</td><td><code>Conversation</code> en una bandeja con dueño</td></tr>
+            <tr><td><strong>Quién responde</strong></td><td>Una persona, desde su propia dirección</td><td>Quien esté de turno, desde la dirección del equipo</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <h4>La regla</h4>
+        <p><strong>Una dirección de correo se conecta a uno solo de los dos sistemas, nunca a los dos.</strong> Buzones personales → Twenty. Buzones compartidos → Chatwoot. Si el mismo buzón entra por ambos lados, cada email aparece dos veces en la ficha del cliente y nadie sabe cuál responder.</p>
+      </div>
+
+      <p>Lo que sí hacemos es unificar la <em>vista</em>: en la ficha de una persona, el timeline muestra tanto los hilos personales que sincroniza Twenty como las conversaciones de la bandeja compartida que espeja la app, cada una con su etiqueta de origen. El usuario ve una sola historia; los sistemas siguen separados.</p>
+    </section>
+
+    <!-- ============ 11 ============ -->
+    <section id="s11">
+      <h2><span class="num">11</span>Lo que Chatwoot trae gratis y no mencionaste</h2>
+      <p class="sec-sub">Capacidades ya construidas en CE que suman al CRM sin código nuestro.</p>
+
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Capacidad</th><th>Qué aporta al CRM</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Reglas de automatización</strong></td><td>Asignar por palabra clave, etiquetar, disparar webhooks al CRM cuando pasa algo en la conversación</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Macros</strong></td><td>Secuencias de un clic: responder + etiquetar + asignar + resolver</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Respuestas rápidas</strong></td><td>Catálogo compartido por equipo, invocable desde el composer del módulo</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Equipos y asignación automática</strong></td><td>Round-robin con límite de carga; el CRM hereda «de quién es este cliente ahora»</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Horarios de atención</strong></td><td>Respuesta fuera de horario y métricas honestas de tiempo de respuesta</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>CSAT</strong></td><td>Encuesta al cerrar; la puntuación puede vivir en el registro de Twenty</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Campañas</strong></td><td>Envíos masivos por WhatsApp y disparadores en el widget — el puente natural entre marketing y CRM</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Agent bots</strong></td><td>Un bot que atiende primero y escala a humano; el sitio donde enchufar IA propia sin pagar Captain</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Help Center / portal</strong></td><td>Base de conocimiento pública con dominio propio</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Atributos personalizados</strong></td><td>Donde guardamos los IDs de correlación con Twenty sin tocar el esquema</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Fusión de contactos</strong></td><td>Unifica la misma persona llegada por dos canales — clave para no ensuciar el CRM</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Integraciones</strong></td><td>Slack, Dialogflow, Google Translate, Linear, Notion, Shopify, webhooks y dashboard apps</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Dashboard apps</strong></td><td>Panel lateral embebido en Chatwoot: la vía para mostrar datos de Twenty <em>dentro</em> de Chatwoot, si algún agente prefiere trabajar ahí</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td><strong>Apps móviles</strong></td><td>iOS y Android oficiales contra tu instancia: los agentes atienden desde el teléfono sin que construyamos nada</td><td><span class="chip ce">CE</span></td></tr>
+            <tr><td>SLA, roles personalizados, audit logs, Captain (IA), SAML</td><td>—</td><td><span class="chip ee">solo EE</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Las dos que más cambian el producto: <strong>agent bots</strong>, porque permite meter IA propia (incluida la de Twenty) sin licencia de Captain; y <strong>dashboard apps</strong>, porque da una segunda superficie de integración — Twenty dentro de Chatwoot — casi gratis si algún equipo del cliente vive en la bandeja.</p>
+    </section>
+
+    <!-- ============ 12 ============ -->
+    <section id="s12">
+      <h2><span class="num">12</span>Despliegue</h2>
+      <p class="sec-sub">Ocho contenedores, ninguno propio. Mismo <code>docker-compose</code> en tu máquina, mismos servicios en Railway.</p>
+
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Servicio</th><th>Imagen</th><th>Volumen</th><th>Público</th></tr></thead>
+          <tbody>
+            <tr><td>twenty-server</td><td><code>twentycrm/twenty:&lt;tag&gt;</code></td><td>almacenamiento local o S3</td><td>sí — el CRM</td></tr>
+            <tr><td>twenty-worker</td><td>misma imagen, <code>yarn worker:prod</code></td><td>compartido</td><td>no</td></tr>
+            <tr><td>twenty-db</td><td><code>postgres:16</code></td><td>sí</td><td>no</td></tr>
+            <tr><td>twenty-redis</td><td><code>redis</code> · <code>noeviction</code></td><td>no</td><td>no</td></tr>
+            <tr><td>chatwoot-rails</td><td><code>chatwoot/chatwoot:&lt;tag&gt;</code></td><td><code>/app/storage</code></td><td>sí — panel admin y webhooks</td></tr>
+            <tr><td>chatwoot-sidekiq</td><td>misma imagen</td><td>compartido</td><td>no</td></tr>
+            <tr><td>chatwoot-db</td><td><code>pgvector/pgvector:pg16</code></td><td>sí</td><td>no</td></tr>
+            <tr><td>chatwoot-redis</td><td><code>redis:alpine</code></td><td>sí</td><td>no</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Railway</h3>
+      <p><em>Corrección del 2026-09-09:</em> esto decía que «Railway importa un <code>docker-compose</code> y crea un servicio por entrada; cada volumen nombrado se traduce en un Railway Volume montado en la misma ruta». La segunda mitad no se sostiene: en Railway <strong>un volumen pertenece a un solo servicio y no se comparte</strong>, y el compose comparte dos. La topología real está declarada en <code>.railway/railway.ts</code> y razonada en <code>docs/runbooks/railway.md</code>.</p>
+      <p>La red privada del proyecto conecta los servicios entre sí, y solo <code>twenty-server</code> y <code>chatwoot-rails</code> reciben dominio público. Los <code>*.up.railway.app</code> son estables entre reinicios, así que dan dos URLs sin tocar DNS — pero son un nombre fijo, no un comodín, y eso deja fuera multi-workspace.</p>
+      <ul>
+        <li><strong>Los dos volúmenes compartidos pasan a object storage.</strong> Para Chatwoot es por los adjuntos; para Twenty <strong>no es opcional</strong>: el código de las logic functions vive en el file storage, y el worker lo baja en cada ejecución de cron. Con un volumen propio y vacío, los tres crones morirían en silencio.</li>
+        <li><code>chatwoot-prepare</code> deja de ser un servicio y pasa a ser el <strong>pre-deploy</strong> de <code>chatwoot-rails</code>: Railway no tiene <code>service_completed_successfully</code>, pero un pre-deploy que falla bloquea el despliegue, que es la semántica que hacía falta.</li>
+        <li>El <code>network_mode: service:twenty-server</code> del compose <strong>desaparece y sobra</strong>: con dominio público, <code>SERVER_URL</code> vale lo mismo en servidor y worker.</li>
+        <li><code>SAFE_FETCH_ALLOW_PRIVATE_NETWORK</code> se apaga. Existía solo porque el webhook iba a un nombre de la red de Docker, y dejarlo abierto es una SSRF de manual: Chatwoot acepta URLs de webhook puestas por el usuario en sus reglas de automatización.</li>
+        <li>La imagen parcheada de Chatwoot se publica en GHCR <strong>anclada por digest</strong>, porque rails y sidekiq son dos servicios y tienen que correr el mismo binario.</li>
+        <li>Los dos Postgres y los dos Redis se mantienen <strong>separados</strong>. Compartirlos ahorra unos dólares y regala un acoplamiento que se paga carísimo en el primer upgrade.</li>
+        <li><code>LOGIC_FUNCTION_TYPE=LOCAL</code> en el servidor de Twenty para que corran las funciones de la app. Aviso explícito: el driver local ejecuta el código sin sandbox, en un proceso hijo por ejecución (<em>corrección del 2026-09-09:</em> no en el proceso del servidor, como decía esto) — aceptable porque el único código que corre es el nuestro, inaceptable si algún día se instalan apps de terceros.</li>
+        <li>Chatwoot arranca con <code>DISABLE_ENTERPRISE=true</code> para ser Community Edition de verdad, no «EE con las funciones apagadas».</li>
+        <li><code>ACTIVE_RECORD_ENCRYPTION_*</code> en Chatwoot y <code>ENCRYPTION_KEY</code> en Twenty: sin ellos, los tokens de Twilio y Meta quedan en claro en la base.</li>
+        <li>Backups automáticos de ambas bases antes de cada ventana de actualización. La copia de Railway cubre cualquier volumen, no solo sus bases gestionadas — pero es <em>crash-consistent</em>, equivalente a un corte de luz, no un dump lógico.</li>
+        <li><strong>Coste real: unos $58-62 al mes</strong>, no los $5 de la suscripción Hobby, cuyo crédito cubre unas horas. El grueso es Twenty: servidor y worker son casi la mitad.</li>
+      </ul>
+
+      <h3>En tu máquina</h3>
+      <p>El mismo compose levanta todo en local. Para probar canales reales hace falta que los webhooks de Meta y Twilio lleguen a tu equipo: un túnel (Chatwoot ya trae un <code>Procfile.tunnel</code>) o directamente el entorno de Railway como «staging de canales». Recomendado: <strong>desarrollar en local contra Telegram y el widget web</strong>, y validar WhatsApp e Instagram en Railway, donde las URLs son estables.</p>
+    </section>
+
+    <!-- ============ 13 ============ -->
+    <section id="s13">
+      <h2><span class="num">13</span>Roadmap</h2>
+      <p class="sec-sub">Cinco fases. Al final de la segunda ya hay algo que mostrarle a un cliente.</p>
+
+      <div class="phase">
+        <div class="phase-tag"><b>F0</b>✓ hecho</div>
+        <div>
+          <h3>Esqueleto y prueba de concepto del sandbox</h3>
+          <p>Antes que nada, resolver la incógnita técnica que puede cambiar el plan: hasta dónde llega un front component <em>medido contra el agente de soporte</em>, que es la vara alta.</p>
+          <ul>
+            <li>Repo público, submódulos pineados, compose local levantando los nueve servicios.</li>
+            <li>App de Twenty mínima: un objeto, una página en la sidebar, una logic function que llama a Chatwoot.</li>
+            <li><strong>Spike medido</strong>: lista de 500 mensajes con paginación por scroll, envío por logic function, latencia real del polling, y prueba de si <code>WebSocket</code> existe en el worker (ActionCable de Chatwoot acepta cualquier origen, así que si el global está, hay tiempo real).</li>
+          </ul>
+          <h4 style="margin-top:14px">Criterios de aceptación</h4>
+          <ul>
+            <li>Cambiar de conversación con teclado y que el composer quede utilizable sin tocar el ratón — o una alternativa aceptable si <code>focus()</code> sigue sin cruzar el sandbox.</li>
+            <li>Un mensaje entrante visible en menos de 5 s sin recargar.</li>
+            <li>500 mensajes en el hilo sin caída perceptible al hacer scroll.</li>
+            <li>Adjuntar y enviar un archivo por <code>uploadFile</code>.</li>
+          </ul>
+          <p>Si los cuatro pasan, seguimos con app pura. Si falla el primero y no hay alternativa razonable, la UI se va al fork de <code>twenty-front</code> y todo lo demás del plan queda igual: mismas logic functions, mismos objetos, mismos canales.</p>
+          <p class="deliver">hecho el 5 sep · veredicto en §16 y en <code>docs/adr/0001</code></p>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-tag"><b>F1</b>casi</div>
+        <div>
+          <h3>Un canal, extremo a extremo</h3>
+          <p>Telegram y widget web: sin aprobaciones de terceros, prueban el 100% del recorrido.</p>
+          <ul>
+            <li>Aprovisionamiento por workspace vía Platform API, con SSO al panel de Chatwoot.</li>
+            <li>Objetos espejo, receptor de webhooks, resolución de contactos con enlace manual cuando hay duda.</li>
+            <li>Módulo Chat usable: lista, hilo, composer, notas privadas, asignación, panel del contacto.</li>
+          </ul>
+          <p class="deliver">mensaje de Telegram entrando al CRM y respondido desde la bandeja de Twenty — funcionando el 5 sep. Falta el enlace manual de contacto, las notas privadas y la asignación</p>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-tag"><b>F2</b>✓ hecho</div>
+        <div>
+          <h3>Canales del negocio</h3>
+          <p>WhatsApp por Twilio primero, Meta después.</p>
+          <ul>
+            <li>WhatsApp (Twilio) y SMS con tu cuenta actual, incluidas plantillas.</li>
+            <li>Instagram y Facebook con una sola app de Meta.</li>
+            <li>Bandeja compartida de email, aplicando la regla de §10.</li>
+            <li>Etiquetas, macros y respuestas rápidas expuestas en el composer.</li>
+          </ul>
+          <p class="deliver">plataforma presentable a cliente, con los canales que realmente usa</p>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-tag"><b>F3</b>✓ hecho</div>
+        <div>
+          <h3>Que trabajen juntos de verdad</h3>
+          <p>Aquí deja de ser «dos productos pegados» y empieza a ser uno.</p>
+          <ul>
+            <li>Crear oportunidad, tarea o nota desde la conversación, con contexto arrastrado.</li>
+            <li>Conversaciones en el timeline junto a emails, notas y tareas.</li>
+            <li>Workflows de Twenty disparados por eventos de conversación; reglas de Chatwoot que consultan al CRM.</li>
+            <li>Vistas y dashboards: conversaciones abiertas por dueño, tiempo de primera respuesta, canal de origen por oportunidad.</li>
+          </ul>
+          <p class="deliver">el argumento de venta del producto</p>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-tag"><b>F4</b>✓ casi</div>
+        <div>
+          <h3>Operación</h3>
+          <ul>
+            <li><code>upstream-watch</code> corriendo, primera actualización de ambos ejecutada de punta a punta y documentada.</li>
+            <li>Runbooks de despliegue, upgrade y rollback probados, no escritos.</li>
+            <li>Observabilidad mínima: cola de webhooks, reintentos, alerta de desincronización.</li>
+            <li>Canales opcionales según necesidad real: LINE y TikTok.</li>
+          </ul>
+          <p class="deliver">hecho el 5 sep, salvo <code>deploy.yml</code>, que espera a Railway</p>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="phase-tag"><b>F5</b>en pausa</div>
+        <div>
+          <h3>Lo que espera a una decisión tuya</h3>
+          <p>No está pendiente por falta de trabajo sino de dos cosas que no dependen del código.</p>
+          <ul>
+            <li><strong>Railway</strong> — requiere pagar la suscripción. Sin dominio estable, el sistema solo se enseña por un túnel que cambia en cada reinicio, y cada cambio obliga a reconfigurar los canales. Arrastra <code>deploy.yml</code>.</li>
+            <li><strong>Facebook e Instagram</strong> — requieren crear la app en Meta con tu cuenta y pasar su revisión, que tarda semanas. Las URLs de callback se registran al crearla, así que hacerlo sobre un túnel significa rehacer el trámite.</li>
+          </ul>
+          <p class="deliver">la lista completa vive en <code>docs/pendientes.md</code></p>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-top:24px">
+        <h4>Lo que la auditoría encontró que falta</h4>
+        <p>Revisando el plan contra el código —qué existe de verdad, no qué recordábamos haber hecho— aparecieron siete cosas prometidas y no construidas. La más importante: <strong>el enlace SSO al panel de Chatwoot no tiene el permiso de administrador que §3 promete</strong>, así que hoy cualquiera con acceso a los ajustes puede llegar a la bandeja de Chatwoot. Es justo el riesgo de «las dos puertas» de §14. Todas están en <code>docs/pendientes.md</code>, con dónde las prometía el plan y por qué importan.</p>
+      </div>
+    </section>
+
+    <!-- ============ 14 ============ -->
+    <section id="s14">
+      <h2><span class="num">14</span>Riesgos</h2>
+
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Riesgo</th><th>Probabilidad</th><th>Mitigación</th></tr></thead>
+          <tbody>
+            <tr><td><s>El sandbox de front components no alcanza para el perfil de agente de soporte</s> — <strong>medido</strong>: alcanza con restricciones (§16)</td><td>resuelto</td><td>Es el riesgo principal desde que el módulo debe servir a los dos perfiles. Se mide en F0 con criterios escritos, antes de invertir. Plan B listo: fork aditivo de <code>twenty-front</code>, mismas logic functions y mismos objetos — cambia la capa de UI, no la arquitectura</td></tr>
+            <tr><td>La plataforma de apps de Twenty está en desarrollo activo y su API puede cambiar</td><td>media</td><td>Pin por tag, tests de contrato en CI, y la app se mantiene pequeña: objetos + funciones + una UI. Cuanto menos superficie del SDK usemos, menos duele</td></tr>
+            <tr><td>Aprobaciones de Meta y TikTok se demoran semanas</td><td>alta</td><td>La demo no depende de ellas: Telegram, widget y Twilio no necesitan revisión</td></tr>
+            <tr><td><strong>Las dos puertas</strong>: los agentes descubren la bandeja de Chatwoot y trabajan ahí, y el CRM deja de ver las conversaciones</td><td>media</td><td>El SSO al panel de Chatwoot solo se expone a administradores, y siempre con enlace directo a una pantalla de ajustes — nunca a la bandeja. Ninguna vista de agente enlaza al panel</td></tr>
+            <tr><td>Deriva de datos entre ambos sistemas</td><td>media</td><td>Fuente de verdad única por campo, IDs de correlación en ambos lados, y un job de reconciliación que reporta discrepancias en vez de arreglarlas en silencio</td></tr>
+            <tr><td>Coste de infraestructura en Railway con nueve servicios</td><td><strong>media</strong> <em>(reclasificado el 2026-09-09)</em></td><td>Medido: ~$58-62/mes, no los $5 de la suscripción. Un entorno compartido para demos; los clientes con volumen real justifican el suyo. Palancas si aprieta: <code>--max-old-space-size</code> en los dos servicios de Twenty y bajar <code>SIDEKIQ_CONCURRENCY</code> de 10 a 5</td></tr>
+            <tr><td>Repo público con secretos</td><td>baja</td><td><code>.env</code> solo como <code>.example</code>, escaneo de secretos en CI, y toda credencial en variables de Railway</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ 15 ============ -->
+    <section id="s15">
+      <h2><span class="num">15</span>Decisiones</h2>
+      <p class="sec-sub">Lo cerrado el 4 de septiembre, y lo que sigue abierto.</p>
+
+      <h3>Cerrado</h3>
+
+      <div class="qbox">
+        <h3>Voz descartada, en la v1 y en adelante</h3>
+        <p>No se compra licencia enterprise de Chatwoot ni se construye una alternativa propia. No es un pendiente que se revisa más tarde: el producto no tiene canal de voz. Si algún día entra, será una decisión nueva con su propio plan.</p>
+        <span class="rec">consecuencia: la matriz de §8 se cumple entera menos voz, y F4 ya no arrastra la decisión</span>
+      </div>
+
+      <div class="qbox">
+        <h3>X (Twitter) eliminado</h3>
+        <p>Fuera del alcance. El código sigue existiendo en Chatwoot, pero depende del acceso de pago a la Account Activity API de X, que es caro e inestable, y ningún cliente lo ha pedido.</p>
+        <span class="rec">consecuencia: si alguna vez hace falta, entra por <code>Channel::Api</code> como cualquier canal externo</span>
+      </div>
+
+      <div class="qbox">
+        <h3>App de Twenty, con el fork como plan B medido</h3>
+        <p>Arrancamos con la plataforma de apps. El spike de F0 decide si aguanta, contra criterios escritos y no contra intuición. Si falla, la UI se muda a un fork aditivo de <code>twenty-front</code> y el resto del plan no se toca.</p>
+        <span class="rec">resuelto: el spike se ejecutó y la decisión está tomada. Ver §16</span>
+      </div>
+
+      <div class="qbox">
+        <h3>El módulo sirve a vendedor y a agente de soporte por igual</h3>
+        <p>Dos superficies sobre los mismos datos (§3): pestaña en la ficha para el comercial, bandeja a pantalla completa para el agente. El listón técnico lo pone el agente.</p>
+        <span class="rec">consecuencia: el riesgo del sandbox sube a alto (§14) y los criterios de aceptación de F0 se escriben desde el perfil exigente</span>
+      </div>
+
+      <h3>Abierto</h3>
+
+      <div class="qbox">
+        <h3>Nombre y cuenta del repositorio</h3>
+        <p>Ahora mismo lo llamo <code>twenty-chatwoot-suite</code>, que describe pero no nombra. Hace falta un nombre y la cuenta de GitHub donde vive. Se necesita antes de empezar F0.</p>
+      </div>
+
+      <div class="qbox">
+        <h3>¿Se mantiene abierta la puerta a Twenty Cloud?</h3>
+        <p>El plan asume self-hosted. La app también se puede instalar por tarball en un workspace del cloud de Twenty, así que la compatibilidad se puede preservar sin coste — mientras no metamos atajos que dependan de tener acceso al servidor.</p>
+        <span class="rec">propongo preservarla salvo que digas lo contrario; no cuesta nada hoy y da salida si algún día no querés operar el CRM</span>
+      </div>
+    </section>
+
+
+    <!-- ============ 16 ============ -->
+    <section id="s16">
+      <h2><span class="num">16</span>Lo que enseñó construirlo</h2>
+      <p class="sec-sub">Nada de esto estaba en la documentación de ninguno de los dos proyectos. Sale de leer su código y de mirar qué pasaba de verdad.</p>
+
+      <h3>El veredicto del spike</h3>
+      <p>Se ejecutó contra el perfil de agente de soporte, que es la vara alta. Detalle completo en <code>docs/adr/0001</code>.</p>
+      <ul>
+        <li><strong><s>Hay <code>WebSocket</code> y <code>EventSource</code> dentro del worker.</s></strong> <em>Corrección del 2026-09-05 (ADR-0001):</em> el constructor existe y <strong>no conecta</strong>. El sandbox corre en un iframe sin <code>allow-same-origin</code>, con origen opaco, y el navegador le corta toda salida de red directa. No hay tiempo real; hay un latido por agregados de ~1 s, que es lo que la bandeja usa.</li>
+        <li><strong>Cada burbuja cuesta ~4.5 ms</strong> al cruzar a la página. 500 mensajes tardan 2.3 s; una ventana de 50 unos 225 ms. Los hilos se paginan siempre, por evento <code>scroll</code>, porque no hay <code>IntersectionObserver</code>.</li>
+        <li><strong><code>ref.focus()</code> lanza.</strong> Tras cambiar de conversación con el teclado el cursor no vuelve al composer. Cuesta un clic por salto; contra eso, el fork costaría un rebase por release semanal, para siempre. Se sigue con la app.</li>
+        <li><strong>El sandbox no hereda el tema del host.</strong> Los colores fijos pintan texto oscuro sobre fondo oscuro; hay que tomarlo de <code>useColorScheme()</code>.</li>
+      </ul>
+
+      <h3>Trampas de Twenty</h3>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Qué pasa</th><th>Por qué cuesta encontrarlo</th></tr></thead>
+          <tbody>
+            <tr><td><code>remote:add --as local</code> descarta el <code>--url</code> que le pases</td><td>El CLI incluye siempre un remote llamado <code>local</code>, así que toma la rama de «remote existente» y usa su <code>apiUrl</code> guardado, cuyo valor por defecto es <code>localhost:2020</code>. El error dice «no puedo conectar con el servidor», apuntando al sitio equivocado. Cualquier otro nombre funciona</td></tr>
+            <tr><td>El login por navegador no está disponible en self-hosted</td><td>El servidor solo publica <code>cli_client_id</code> si tiene sembrada la registración del CLI, y la imagen no la trae. Se usa <code>--api-key</code></td></tr>
+            <tr><td><code>kv.set</code> con scope <code>SERVER</code> guarda el id del workspace en vez del valor</td><td>La escritura no falla. El síntoma aparece tres pasos después disfrazado de «firma inválida». Con scope <code>WORKSPACE</code> el round-trip es correcto</td></tr>
+            <tr><td>Un pin de Twenty necesita las <strong>tres</strong> piezas</td><td>Tag de git, imagen de Docker y paquete <code>twenty-sdk</code> en npm. npm no publica todas las versiones: v2.37.5 tiene tag e imagen pero no SDK</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Trampas de Chatwoot</h3>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Qué pasa</th><th>Por qué cuesta encontrarlo</th></tr></thead>
+          <tbody>
+            <tr><td>No entrega webhooks a direcciones privadas</td><td>Filtra sus salidas contra SSRF y rechaza cualquier host que no resuelva a IP pública, así que el nombre interno de Docker falla. <strong>El evento se pierde en silencio</strong>: sin reintento ni rastro en su interfaz. Se habilita con <code>SAFE_FETCH_ALLOW_PRIVATE_NETWORK</code></td></tr>
+            <tr><td>El mismo evento llega con dos formas</td><td>Los de mensaje anidan la conversación bajo <code>conversation</code>; los de conversación la mandan en la raíz. Leer solo la anidada descarta media suscripción, devolviendo <code>200 OK</code></td></tr>
+            <tr><td>Genera el secreto del webhook; no acepta el tuyo</td><td>La API de creación no admite <code>secret</code> pero la respuesta lo devuelve. Y es <strong>por cuenta</strong>: con un secreto global solo funcionaría el primer cliente</td></tr>
+            <tr><td>Firma <code>sha256=HMAC(secret, "&lt;timestamp&gt;.&lt;body&gt;")</code></td><td>Verificar solo el cuerpo —lo que uno escribe por instinto— acepta repeticiones indefinidas de un webhook capturado</td></tr>
+            <tr><td>Exige contraseñas complejas en la Platform API</td><td>Un hex aleatorio se rechaza con un 422 que no explica el motivo</td></tr>
+            <tr><td>El tipo de canal viaja en la conversación, no en el inbox</td><td>El objeto <code>inbox</code> de los eventos de mensaje trae solo <code>id</code> y <code>name</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <h4>La regla que sale de todo esto</h4>
+        <p><strong>Nunca escribas nulos desde un webhook.</strong> Los eventos de conversación no incluyen el objeto <code>inbox</code>; escribir <code>null</code> en canal y bandeja los borraba en cuanto un agente reasignaba o cambiaba el estado — justo lo que hace todo el día. No rompe nada visiblemente: corrompe de a poco. Se escriben solo los campos que el evento trae de verdad.</p>
+      </div>
+
+      <h3>Por qué desapareció el servicio intermedio</h3>
+      <p>El plan preveía un <code>bridge</code> en Node para aprovisionar, recibir webhooks y proxear. Las tres cosas resultaron hacerse mejor <em>dentro</em> de Twenty: una logic function ya corre con el rol de la app y con las credenciales cifradas a mano, así que no necesita una API key de Twenty propia — una credencial menos que crear, rotar y custodiar, y un contenedor menos que desplegar. Se eliminó en F1. Si algún día hace falta algo que Twenty no pueda hospedar —un proceso de larga duración, o recibir webhooks mientras Twenty está caído— vuelve a tener sentido.</p>
+
+      <h3>Dónde vive cada credencial</h3>
+      <div class="scroller">
+        <table>
+          <thead><tr><th>Qué</th><th>Dónde</th><th>Se ve en la interfaz</th></tr></thead>
+          <tbody>
+            <tr><td>URL de Chatwoot, token de plataforma, URL del webhook, secreto de operaciones</td><td>Variables del registro de la aplicación — <strong>Apps → Developer → Chat → Config</strong>. Alcance de toda la instancia, cifradas en reposo</td><td>sí, ofuscadas</td></tr>
+            <tr><td>Id de cuenta, token del agente y secreto de webhook <em>de cada workspace</em></td><td>Key-value store de la app, scope workspace → tabla <code>core."keyValuePair"</code></td><td><strong>no</strong>, solo lo leen las logic functions</td></tr>
+            <tr><td>Copias para Docker</td><td><code>infra/.env</code>, fuera de git</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>Investigado contra código fuente, no documentación</span>
+    <span>Twenty v2.37.0 · Chatwoot v4.17.1</span>
+    <span>4 sep 2026</span>
+  </footer>
+
+</div>

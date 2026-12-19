@@ -1,0 +1,201 @@
+import {
+  FieldType,
+  OnDeleteAction,
+  RelationType,
+  defineObject,
+} from 'twenty-sdk/define';
+
+import {
+  COMMISSIONS_ON_EMPLOYEE_FIELD,
+  COMMISSIONS_ON_PAYMENT_FIELD,
+  COMMISSIONS_ON_TEAM_FIELD,
+  COMMISSION_AMOUNT_FIELD,
+  COMMISSION_EARNED_AT_FIELD,
+  COMMISSION_EMPLOYEE_FIELD,
+  COMMISSION_NAME_FIELD,
+  COMMISSION_OBJECT,
+  COMMISSION_PAID_AT_FIELD,
+  COMMISSION_PAYMENT_FIELD,
+  COMMISSION_PAYMENT_METHOD_FIELD,
+  COMMISSION_PLATFORM_FIELD,
+  COMMISSIONS_ON_PLATFORM_FIELD,
+  COMMISSION_PAYOUT_BATCH_FIELD,
+  COMMISSION_RATE_FIELD,
+  COMMISSION_STATUS_FIELD,
+  COMMISSION_TEAM_FIELD,
+  EMPLOYEE_OBJECT,
+  PAYMENT_OBJECT,
+  PLATFORM_OBJECT,
+  TEAM_OBJECT,
+} from 'src/constants/universal-identifiers';
+
+// The share of a payment earned by the selling employee's team. Pending until the owner pays the team.
+export default defineObject({
+  universalIdentifier: COMMISSION_OBJECT,
+  nameSingular: 'commission',
+  namePlural: 'commissions',
+  labelSingular: 'Commission',
+  labelPlural: 'Commissions',
+  description:
+    'The share of a payment earned by the selling employee\'s team. Pending until the owner pays the team.',
+  icon: 'IconCoin',
+  isSearchable: true,
+  labelIdentifierFieldMetadataUniversalIdentifier: COMMISSION_NAME_FIELD,
+  fields: [
+    {
+      universalIdentifier: COMMISSION_NAME_FIELD,
+      type: FieldType.TEXT,
+      label: 'Name',
+      icon: 'IconAbc',
+      name: 'name',
+    },
+    {
+      universalIdentifier: COMMISSION_PAYMENT_FIELD,
+      type: FieldType.RELATION,
+      label: 'Payment',
+      icon: 'IconReceipt',
+      name: 'payment',
+      isNullable: true,
+      relationTargetObjectMetadataUniversalIdentifier:
+        PAYMENT_OBJECT,
+      relationTargetFieldMetadataUniversalIdentifier:
+        COMMISSIONS_ON_PAYMENT_FIELD,
+      universalSettings: {
+        relationType: RelationType.MANY_TO_ONE,
+        onDelete: OnDeleteAction.SET_NULL,
+        joinColumnName: 'paymentId',
+      },
+    },
+    {
+      universalIdentifier: COMMISSION_EMPLOYEE_FIELD,
+      type: FieldType.RELATION,
+      label: 'Employee',
+      description:
+        'Who made the sale. Kept for reporting; the money goes to the team pool.',
+      icon: 'IconUserStar',
+      name: 'employee',
+      isNullable: true,
+      relationTargetObjectMetadataUniversalIdentifier:
+        EMPLOYEE_OBJECT,
+      relationTargetFieldMetadataUniversalIdentifier:
+        COMMISSIONS_ON_EMPLOYEE_FIELD,
+      universalSettings: {
+        relationType: RelationType.MANY_TO_ONE,
+        onDelete: OnDeleteAction.SET_NULL,
+        joinColumnName: 'employeeId',
+      },
+    },
+    {
+      universalIdentifier: COMMISSION_TEAM_FIELD,
+      type: FieldType.RELATION,
+      label: 'Team',
+      description:
+        'The employee\'s team at the time of the sale.',
+      icon: 'IconUsersGroup',
+      name: 'team',
+      isNullable: true,
+      relationTargetObjectMetadataUniversalIdentifier:
+        TEAM_OBJECT,
+      relationTargetFieldMetadataUniversalIdentifier:
+        COMMISSIONS_ON_TEAM_FIELD,
+      universalSettings: {
+        relationType: RelationType.MANY_TO_ONE,
+        onDelete: OnDeleteAction.SET_NULL,
+        joinColumnName: 'teamId',
+      },
+    },
+    {
+      universalIdentifier: COMMISSION_AMOUNT_FIELD,
+      type: FieldType.CURRENCY,
+      label: 'Amount',
+      icon: 'IconCurrencyDollar',
+      name: 'amount',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: COMMISSION_RATE_FIELD,
+      type: FieldType.NUMBER,
+      label: 'Rate (%)',
+      icon: 'IconPercentage',
+      name: 'rate',
+      isNullable: true,
+      universalSettings: { decimals: 2 },
+    },
+    {
+      universalIdentifier: COMMISSION_STATUS_FIELD,
+      type: FieldType.SELECT,
+      label: 'Status',
+      icon: 'IconProgress',
+      name: 'status',
+      defaultValue: "'PENDING'",
+      options: [
+        { id: '7fcaefd0-c86d-5de8-96e5-423186d51e1d', value: 'PENDING', label: 'Pendiente · Pending', position: 0, color: 'orange' },
+        { id: '8647bd92-e57d-5fa9-99e3-2a01357b7a96', value: 'PAID', label: 'Pagada · Paid', position: 1, color: 'green' },
+        { id: 'bc7317c0-30b0-59cb-832d-83ba152f4b1e', value: 'VOID', label: 'Anulada · Void', position: 2, color: 'gray' },
+      ],
+    },
+    {
+      universalIdentifier: COMMISSION_EARNED_AT_FIELD,
+      type: FieldType.DATE_TIME,
+      label: 'Earned at',
+      icon: 'IconCalendarEvent',
+      name: 'earnedAt',
+      isNullable: true,
+    },
+    {
+      universalIdentifier: COMMISSION_PAID_AT_FIELD,
+      type: FieldType.DATE_TIME,
+      label: 'Paid at',
+      icon: 'IconCalendarCheck',
+      name: 'paidAt',
+      isNullable: true,
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: COMMISSION_PAYOUT_BATCH_FIELD,
+      type: FieldType.TEXT,
+      label: 'Payout batch',
+      description:
+        'Reference of the payout run that settled this commission.',
+      icon: 'IconHash',
+      name: 'payoutBatch',
+      isUIEditable: false,
+    },
+    {
+      universalIdentifier: COMMISSION_PAYMENT_METHOD_FIELD,
+      type: FieldType.SELECT,
+      label: 'Payment method',
+      description:
+        'How the customer paid, copied from the payment when the commission was born, and kept in step when the payment changes method.',
+      icon: 'IconCreditCard',
+      name: 'paymentMethod',
+      isNullable: true,
+      isUIEditable: false,
+      options: [
+        { id: '123fd2aa-4af0-5c96-9f3a-9e1df9ad936c', value: 'PAYPAL', label: 'PayPal', position: 0, color: 'blue' },
+        { id: '87c2323a-47c5-5da7-b641-9362f08313be', value: 'ZELLE', label: 'Zelle', position: 1, color: 'purple' },
+        { id: '119f515d-b7a0-58b8-a373-5f5defa32302', value: 'CARD', label: 'Tarjeta · Card', position: 2, color: 'green' },
+        { id: 'a533d480-88a3-5777-a041-8aacbb8c7d70', value: 'CASH', label: 'Efectivo · Cash', position: 3, color: 'yellow' },
+        { id: '47c0ef81-ee2d-5efb-bd34-a21ee8df00cc', value: 'TRANSFER', label: 'Transferencia · Bank transfer', position: 4, color: 'turquoise' },
+        { id: '3cda7c23-9109-557b-adf0-16d9291676a6', value: 'OTHER', label: 'Otro · Other', position: 5, color: 'gray' },
+      ],
+    },
+    {
+      universalIdentifier: COMMISSION_PLATFORM_FIELD,
+      type: FieldType.RELATION,
+      label: 'Platform',
+      description: 'The platform of the sale, copied when the commission is born, so commissions can be grouped by platform.',
+      icon: 'IconBuildingStore',
+      name: 'platform',
+      isNullable: true,
+      isUIEditable: false,
+      relationTargetObjectMetadataUniversalIdentifier: PLATFORM_OBJECT,
+      relationTargetFieldMetadataUniversalIdentifier: COMMISSIONS_ON_PLATFORM_FIELD,
+      universalSettings: {
+        relationType: RelationType.MANY_TO_ONE,
+        onDelete: OnDeleteAction.SET_NULL,
+        joinColumnName: 'platformId',
+      },
+    },
+  ],
+});

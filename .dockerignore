@@ -1,0 +1,31 @@
+# Contexto de build para infra/chatwoot.Dockerfile e infra/backup.Dockerfile
+# (este último solo copia infra/backup-db.sh).
+#
+# El contexto es la raíz del repo y no puede ser otra cosa: el Dockerfile copia
+# `patches/`, que vive fuera de `infra/`. Sin este fichero, ese contexto arrastra
+# los dos submódulos completos de vendor/ —Twenty y Chatwoot enteros— para
+# copiar un parche de 4 KB.
+#
+# En Railway el efecto es menor porque no clona submódulos (no copia el .git),
+# así que vendor/ le llega vacío igual. Esto es para el `docker compose build`
+# local, donde sí están.
+#
+# Regla: si algo de aquí acaba haciendo falta en un build, se quita de la lista
+# con un comentario que diga para qué. `patches/` NO se toca: es lo único que el
+# Dockerfile necesita.
+
+vendor/
+apps/
+docs/
+tests/
+scripts/
+.github/
+.git/
+.claude/
+
+*.md
+LICENSE
+NOTICE
+
+infra/.env
+infra/env/

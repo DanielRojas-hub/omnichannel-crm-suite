@@ -1,0 +1,127 @@
+name: chatwoot-image
+
+# Construye la imagen parcheada de Chatwoot una sola vez y la publica en GHCR.
+#
+# POR QUÉ NO LA CONSTRUYE RAILWAY
+# Hasta 2026-10, `chatwoot-rails` y `chatwoot-sidekiq` eran dos servicios, y cada
+# uno construía su propia copia (hoy Sidekiq corre dentro de Puma, pero el
+# anclaje por digest sigue valiendo: un tag puede cambiar de binario). El `FROM` de `infra/chatwoot.Dockerfile` va por
+# **tag**, no por digest: si el upstream repone `v4.17.1-ce` entre los dos builds
+# —o si uno se reconstruye meses después que el otro— rails y sidekiq acaban
+# corriendo código distinto sobre la misma base. Comparten Sidekiq jobs y
+# modelos; que difieran es un fallo silencioso y muy caro de diagnosticar.
+#
+# El compose ya defiende este invariante ("se compila una sola vez", construida
+# desde `chatwoot-prepare` y reutilizada por `image:`). Esto es lo mismo para
+# Railway: se construye aquí, se publica con digest, y `chatwoot-rails` se ancla a
+# ESE digest en `.railway/railway.ts`.
+#
+# El digest sale en el resumen del job. Es un paso manual a propósito: mover el
+# binario de producción no debería pasar sin que nadie lo mire.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infra/chatwoot.Dockerfile'
+      - 'infra/chatwoot-*.sh'
+      - 'patches/**'
+      - '.dockerignore'
+      - '.github/workflows/chatwoot-image.yml'
+  # `upstream-watch` abre el PR que mueve CHATWOOT_TAG; al mergearlo entra por
+  # el `paths` de arriba solo si además tocó el Dockerfile, que no siempre pasa.
+  # Por eso el disparo a mano existe y está documentado en el runbook.
+  workflow_dispatch:
+
+# Sin esto salen dos runs a la vez y los dos empujan el MISMO tag.
+#
+# Pasó en el primer disparo real: el merge que trajo este fichero entró por el
+# `paths` de arriba —el workflow se lista a sí mismo— y encima se había lanzado
+# a mano. Dos builds compitiendo por publicar el mismo nombre es exactamente la
+# ambigüedad de digest que este workflow existe para evitar.
+#
+# `cancel-in-progress: false` a propósito: se encola, no se cancela. Abortar un
+# push a mitad deja el registro en un estado que nadie quiere depurar.
+concurrency:
+  group: chatwoot-image
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+        # Sin submódulos: el Dockerfile solo copia `patches/`, y bajarse Twenty
+        # y Chatwoot enteros para eso son varios minutos y un par de gigas.
+        with:
+          submodules: false
+
+      # El pin de la versión vive en el compose y en ningún otro sitio. Esto lo
+      # lee de ahí en vez de repetirlo, por la misma razón que lo hace
+      # `infra/scripts/gen-secrets.sh`: cuando estuvo escrito en dos sitios, se
+      # desincronizó y CI pasó semanas construyendo una versión que no era.
+      - name: Leer CHATWOOT_TAG del compose
+        id: tag
+        run: |
+          set -euo pipefail
+          valores="$(grep -oE '\$\{CHATWOOT_TAG:-[^}]+\}' infra/docker-compose.yml \
+                     | sed -E 's/.*:-(.*)\}/\1/' | sort -u)"
+          if [ "$(printf '%s' "$valores" | grep -c .)" -ne 1 ]; then
+            echo "CHATWOOT_TAG tiene más de un valor por defecto en el compose:" >&2
+            printf '  %s\n' $valores >&2
+            exit 1
+          fi
+          echo "chatwoot_tag=$valores" >> "$GITHUB_OUTPUT"
+          echo "Construyendo sobre chatwoot/chatwoot:$valores"
+
+      # GHCR exige el path en minúsculas y el owner puede tener mayúsculas.
+      - name: Normalizar el nombre de la imagen
+        id: imagen
+        run: echo "ref=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/chatwoot" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          # La raíz del repo, porque el Dockerfile copia `patches/`, que vive
+          # fuera de `infra/`. Lo que sobra lo recorta `.dockerignore`.
+          context: .
+          file: infra/chatwoot.Dockerfile
+          build-args: |
+            CHATWOOT_TAG=${{ steps.tag.outputs.chatwoot_tag }}
+          push: true
+          tags: ${{ steps.imagen.outputs.ref }}:${{ steps.tag.outputs.chatwoot_tag }}-parcheado
+          # El parche es una capa de kilobytes sobre una base de gigas; sin
+          # caché, cada disparo vuelve a bajarse la base entera.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # El digest es lo que se pega en `.railway/railway.ts`. Sale en el resumen
+      # y no solo en el log, porque un log de build de Rails son mil líneas y
+      # esto es la única de ellas que hay que copiar.
+      - name: Publicar el digest en el resumen
+        run: |
+          {
+            echo "## Imagen publicada"
+            echo
+            echo '```'
+            echo "${{ steps.imagen.outputs.ref }}@${{ steps.build.outputs.digest }}"
+            echo '```'
+            echo
+            echo "Pegar ese valor en \`CHATWOOT_IMAGE\` en \`.railway/railway.ts\` y correr \`railway config apply\`."
+            echo "Tag legible: \`${{ steps.tag.outputs.chatwoot_tag }}-parcheado\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,86 @@
+diff --git a/app/models/attachment.rb b/app/models/attachment.rb
+index 79a8021..7427b83 100644
+--- a/app/models/attachment.rb
++++ b/app/models/attachment.rb
+@@ -64,6 +64,21 @@ class Attachment < ApplicationRecord
+     file.attached? ? file.blob.url : ''
+   end
+ 
++  # Marcel may re-detect OGG/Opus files as audio/opus once the blob is attached,
++  # but the channel APIs expect audio/ogg: WhatsApp Cloud requires it for voice
++  # messages, and Twilio rejects audio/opus media outright with
++  # "63019 Media failed to download". Normalize so the download URL serves the
++  # Content-Type the providers accept. No-op when the upload was already ogg.
++  def normalize_opus_content_type!
++    return unless file.attached?
++
++    blob = file.blob
++    return unless blob.content_type == 'audio/opus'
++    return if blob.update(content_type: 'audio/ogg')
++
++    Rails.logger.error("Failed to normalize blob #{blob.id} content_type from audio/opus to audio/ogg")
++  end
++
+   def thumb_url
+     return '' unless file.attached? && image?
+ 
+diff --git a/app/services/base/send_on_channel_service.rb b/app/services/base/send_on_channel_service.rb
+index 44380a1..46df479 100644
+--- a/app/services/base/send_on_channel_service.rb
++++ b/app/services/base/send_on_channel_service.rb
+@@ -15,6 +15,7 @@ class Base::SendOnChannelService
+     return unless outgoing_message?
+     return if invalid_message?
+ 
++    normalize_attachment_content_types
+     perform_reply
+   end
+ 
+@@ -24,6 +25,13 @@ class Base::SendOnChannelService
+   delegate :contact, :contact_inbox, :inbox, to: :conversation
+   delegate :channel, to: :inbox
+ 
++  # Runs for every outgoing channel: the content type a provider sees comes from
++  # the stored blob, and Marcel can label a perfectly valid OGG/Opus file as
++  # audio/opus, which several providers reject.
++  def normalize_attachment_content_types
++    message.attachments.each(&:normalize_opus_content_type!)
++  end
++
+   def channel_class
+     raise 'Overwrite this method in child class'
+   end
+diff --git a/app/services/whatsapp/providers/whatsapp_cloud_service.rb b/app/services/whatsapp/providers/whatsapp_cloud_service.rb
+index ada421e..c893a3e 100644
+--- a/app/services/whatsapp/providers/whatsapp_cloud_service.rb
++++ b/app/services/whatsapp/providers/whatsapp_cloud_service.rb
+@@ -143,7 +143,6 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
+ 
+   def send_attachment_message(phone_number, message)
+     attachment = message.attachments.first
+-    normalize_opus_content_type(attachment)
+     type = %w[image audio video].include?(attachment.file_type) ? attachment.file_type : 'document'
+     type_content = build_attachment_content(type, attachment, message)
+     response = HTTParty.post(
+@@ -170,21 +169,6 @@ class Whatsapp::Providers::WhatsappCloudService < Whatsapp::Providers::BaseServi
+     type == 'audio' && attachment.meta&.dig('is_voice_message') && attachment.file.content_type == 'audio/ogg'
+   end
+ 
+-  # Marcel gem may re-detect OGG/Opus files as audio/opus after ActiveStorage
+-  # blob attachment, but WhatsApp Cloud API requires audio/ogg content type
+-  # for voice messages. Normalize so the download URL serves the correct
+-  # Content-Type header. No-op when the frontend already uploads as audio/ogg.
+-  def normalize_opus_content_type(attachment)
+-    return unless attachment.file.attached?
+-
+-    blob = attachment.file.blob
+-    return unless blob.content_type == 'audio/opus'
+-
+-    return if blob.update(content_type: 'audio/ogg')
+-
+-    Rails.logger.error("Failed to normalize blob #{blob.id} content_type from audio/opus to audio/ogg")
+-  end
+-
+   def build_attachment_content(type, attachment, message)
+     type_content = { 'link' => attachment.download_url }
+     type_content['caption'] = message.outgoing_content unless %w[audio sticker].include?(type)

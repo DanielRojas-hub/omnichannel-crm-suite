@@ -1,0 +1,49 @@
+# entorno y secretos
+.env
+.env.*
+!.env.example
+!infra/env/*.example
+*.pem
+*.key
+
+# node
+node_modules/
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+.pnp.*
+dist/
+build/
+.next/
+coverage/
+*.tsbuildinfo
+
+# twenty sdk
+.twenty/
+
+# ruby / rails (chatwoot y utilidades)
+*.gem
+.bundle/
+vendor/bundle/
+log/*.log
+tmp/
+
+# docker
+docker-compose.override.yml
+
+# editores y sistema
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# app de twenty
+apps/chat-app/.yarn/
+apps/chat-app/.pnp.*
+apps/chat-app/.twenty/
+apps/chat-app/.definitions-check-*/
+apps/subscriptions-app/.yarn/
+apps/subscriptions-app/.pnp.*
+apps/subscriptions-app/.twenty/
+apps/subscriptions-app/.definitions-check-*/

@@ -1,0 +1,78 @@
+omnichannel-crm-suite — avisos de licencia de terceros
+======================================================
+
+Este repositorio combina código propio con dos proyectos de terceros que se
+incorporan como submódulos de git (con un único parche acotado en tiempo de
+compilación para Chatwoot Community Edition documentado en la sección 3). Cada
+parte conserva su licencia original.
+
+
+1. Código propio
+----------------
+Directorios: apps/, infra/, tests/, scripts/, docs/, y los ficheros de raíz.
+Licencia: MIT (ver LICENSE).
+
+Respecto de Twenty, este código toma la forma de una aplicación construida
+sobre las interfaces publicadas de Twenty (API REST y GraphQL, webhooks,
+manifiesto de aplicación, logic functions, front components y los SDK
+publicados). La "Twenty Application Exception" —permiso adicional bajo la
+sección 7 de la AGPLv3 concedido por los titulares de Twenty— establece que
+desarrollar una aplicación de ese tipo, distribuirla o ponerla a disposición
+por red no somete la aplicación a la AGPLv3, y que puede licenciarse en los
+términos que su autor elija.
+
+Respecto de Chatwoot, este código actúa como cliente de sus APIs HTTP públicas
+(Platform API y Application API) y de sus webhooks, con una única excepción:
+`apps/chat-app` importa en tiempo de compilación el módulo
+
+    app/javascript/dashboard/components/widgets/WootWriter/utils/webmOpusToOgg.js
+
+desde el submódulo, sin modificarlo. Es el recontenedorizador WebM→Ogg que el
+propio composer de Chatwoot aplica antes de subir una nota de voz, y sin él el
+canal no la reconoce como voz. Está fuera de enterprise/, luego bajo MIT Expat.
+Se importa del submódulo en vez de copiarse para que la procedencia y la versión
+queden atadas al pin (hoy v4.18.0).
+
+
+2. Twenty
+---------
+Origen: https://github.com/twentyhq/twenty
+Ubicación: vendor/twenty/ (submódulo, pineado a un tag de release)
+Licencia: GNU Affero General Public License v3.0, con la Twenty Application
+          Exception, salvo:
+          - los ficheros marcados con el comentario /* @license Enterprise */,
+            sujetos a licencia comercial;
+          - los paquetes twenty-sdk, twenty-client-sdk, twenty-shared,
+            create-twenty-app, twenty-ui y los de packages/twenty-apps, bajo
+            licencia MIT.
+
+Este proyecto no modifica el código de Twenty. Los ficheros marcados como
+Enterprise no se utilizan.
+
+
+3. Chatwoot
+-----------
+Origen: https://github.com/chatwoot/chatwoot
+Ubicación: vendor/chatwoot/ (submódulo, pineado a un tag de release)
+Licencia: MIT Expat para todo el contenido fuera del directorio enterprise/.
+          El contenido de enterprise/ está sujeto a la licencia comercial
+          definida en enterprise/LICENSE.
+
+Este proyecto usa exclusivamente la Community Edition. La instancia se despliega
+con la variable de entorno DISABLE_ENTERPRISE=true, de modo que el código bajo
+enterprise/ no se carga ni se ejecuta. Las funcionalidades que dependen de ese
+directorio —canal de voz, Captain, SLA, roles personalizados, audit logs y SAML—
+quedan por tanto fuera del producto.
+
+En tiempo de compilación se aplica un único parche acotado
+(`patches/0001-chatwoot-normalizar-opus-en-todos-los-canales.patch`) sobre dos
+archivos Ruby de Chatwoot Community Edition fuera de `enterprise/` (licencia MIT
+Expat): `app/models/attachment.rb` y
+`app/services/base/send_on_channel_service.rb`, con el fin de normalizar el
+MIME type `audio/opus` a `audio/ogg` para notas de voz en WhatsApp/Twilio.
+
+
+4. Marcas
+---------
+"Twenty" y "Chatwoot" son marcas de sus respectivos titulares. Este proyecto no
+está afiliado ni respaldado por Twenty ni por Chatwoot.

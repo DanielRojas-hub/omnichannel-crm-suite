@@ -1,0 +1,322 @@
+name: upstream-watch
+
+# Vigila los upstreams y abre un PR moviendo el pin del submódulo. El pin solo
+# avanza cuando el PR pasa los tests de contrato: un release roto de cualquiera
+# de los dos deja de ser una emergencia y pasa a ser un PR en rojo.
+#
+# Mira **tags de git, no releases de GitHub**. Dos razones, las dos comprobadas
+# contra los repos reales:
+#
+#   · Twenty publica varios prefijos de tag en el mismo repositorio, y su
+#     `releases/latest` devuelve a menudo un `sdk/*`. Comparar el pin del
+#     servidor contra la versión del SDK no detecta nada o propone un tag que
+#     no existe para la imagen de Docker.
+#   · Existen tags sin release publicado: cuando se escribió esto había
+#     `twenty/v2.38.1` como tag mientras el último release era `twenty/v2.37.0`.
+#     Mirando solo releases, esas versiones pasan de largo.
+#
+# La versión del SDK **no es la de la plataforma**, y confundirlas nos costó
+# quedarnos parados. Upstream no sube el SDK en cada patch: el tag
+# `twenty/v2.37.5` declara `twenty-sdk` 2.37.0, y en npm solo hay 2.37.0,
+# 2.38.0, 2.39.0 — ningún patch. Buscar `twenty-sdk@2.37.5` no encuentra nada y
+# no significa que la versión esté rota, significa que se preguntó mal.
+#
+# La regla buena la aplica `scripts/contrato-upstream.mjs`, en un solo sitio
+# para que la del PR y la que corre una persona no puedan divergir:
+#
+#     versión de la plataforma  =  el tag
+#     versión del SDK           =  la que ESE tag declara en packages/twenty-sdk
+#     bloqueo                   =  falta la imagen, o esa versión no está en npm
+
+on:
+  schedule:
+    - cron: '17 7 * * 1' # lunes por la mañana, minuto no redondo a propósito
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  # Sin esto, el paso que avisa cuando algo falla no puede abrir el issue: es lo
+  # que le pasó al aviso del 2026-09-07 (#162).
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: twenty
+            path: vendor/twenty
+            url: https://github.com/twentyhq/twenty.git
+            repo: twentyhq/twenty
+            tag_prefix: 'twenty/v'
+            needs_npm_sdk: true
+            image: twentycrm/twenty
+          # `needs_npm_sdk` ya no decide quién llama al script —desde #171 lo
+          # llaman los dos—: dice quién publica SDK, que es lo que el cuerpo del
+          # PR cuenta.
+          - name: chatwoot
+            path: vendor/chatwoot
+            url: https://github.com/chatwoot/chatwoot.git
+            repo: chatwoot/chatwoot
+            tag_prefix: 'v'
+            needs_npm_sdk: false
+            image: chatwoot/chatwoot
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Comparar el pin con el último tag estable
+        id: versions
+        run: |
+          set -euo pipefail
+
+          # Se descartan pre-releases: -rc, -beta, -alpha y demás.
+          latest=$(git ls-remote --tags --refs "${{ matrix.url }}" \
+            | awk '{print $2}' | sed 's|refs/tags/||' \
+            | grep -E "^${{ matrix.tag_prefix }}[0-9]+\.[0-9]+\.[0-9]+$" \
+            | sort -V | tail -1)
+
+          # **Se comparan SHAs, no nombres de tag.** `.gitmodules` declara
+          # `shallow = true`, así que el submódulo que deja `actions/checkout`
+          # llega SIN TAGS y `git tag --points-at HEAD` no devuelve nada. Con la
+          # comparación por nombre, el pin salía siempre «desconocido»: el leg de
+          # twenty intentaba mover un pin que ya estaba al día y moría en
+          # «nothing to commit», y los mensajes de commit mentían (#162).
+          latest_sha=$(git ls-remote "${{ matrix.url }}" "refs/tags/$latest^{}" | cut -f1)
+          latest_sha=${latest_sha:-$(git ls-remote "${{ matrix.url }}" "refs/tags/$latest" | cut -f1)}
+          pin_sha=$(git -C "${{ matrix.path }}" rev-parse HEAD)
+
+          # El nombre solo se usa para el mensaje del commit. Si los tags están
+          # (clon completo), sale el tag; si no, el SHA corto, que es verdad.
+          current=$(git -C "${{ matrix.path }}" tag --points-at HEAD 2>/dev/null \
+            | grep "^${{ matrix.tag_prefix }}" | head -1 || true)
+          current=${current:-$(git -C "${{ matrix.path }}" rev-parse --short HEAD)}
+
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+          echo "latest=$latest"   >> "$GITHUB_OUTPUT"
+          echo "Pin actual: $current ($pin_sha) · último tag estable: $latest ($latest_sha)"
+
+          if [ -z "$latest_sha" ]; then
+            echo "::error::no se pudo resolver el SHA de $latest"
+            exit 1
+          fi
+
+          if [ "$pin_sha" = "$latest_sha" ]; then
+            echo "up_to_date=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "up_to_date=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Hace falta en los dos legs desde #171: el script de contraste corre
+      # también para Chatwoot.
+      - uses: actions/setup-node@v4
+        if: steps.versions.outputs.up_to_date == 'false'
+        with:
+          node-version: '24'
+
+      - name: Comprobar que el tag es pineable
+        if: steps.versions.outputs.up_to_date == 'false'
+        id: artifacts
+        run: |
+          set -euo pipefail
+
+          latest="${{ steps.versions.outputs.latest }}"
+          version="v${latest##*v}"   # twenty/v2.38.0 → v2.38.0
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          blocked=""
+
+          # **El script corre para los dos upstreams** (#171). Elige el suyo por
+          # la forma del tag, comprueba la imagen —y en Twenty además el SDK en
+          # npm— y diffea las superficies de contrato. Las de Chatwoot son de
+          # otra naturaleza que las de Twenty: no compartimos tipos con él, le
+          # hablamos por HTTP, así que lo que se vigila son sus rutas, la forma
+          # de sus webhooks y los serializadores de sus respuestas.
+          #
+          # Ninguna de esas superficies lleva versión ni se negocia en runtime,
+          # así que van al cuerpo del PR para que las mire una persona.
+          set +e
+          node scripts/contrato-upstream.mjs "$latest" --json > "$RUNNER_TEMP/contrato.json"
+          rc=$?
+          set -e
+
+          if ! jq -e . "$RUNNER_TEMP/contrato.json" >/dev/null 2>&1; then
+            blocked="no se pudo evaluar el tag: el script de contraste falló"
+          elif [ "$rc" -ne 0 ]; then
+            blocked=$(jq -r '.bloqueos | join("; ")' "$RUNNER_TEMP/contrato.json")
+          fi
+
+          # Vacías en Chatwoot, que no publica SDK; el paso del PR ya las trata
+          # como opcionales.
+          {
+            echo "sdk_version=$(jq -r '.sdkDelCandidato // ""' "$RUNNER_TEMP/contrato.json")"
+            echo "sdk_cambia=$(jq -r '.sdkCambia // false' "$RUNNER_TEMP/contrato.json")"
+          } >> "$GITHUB_OUTPUT"
+
+          # A fichero, no a una salida del paso: la lista lleva backticks, y
+          # una variable de shell entre comillas dobles los ejecutaría como
+          # sustitución de comandos.
+          jq -r '.superficiesQueCambian[]? | "- `\(.path)` — \(.que)"' \
+            "$RUNNER_TEMP/contrato.json" > "$RUNNER_TEMP/superficies.md"
+
+          [ -s "$RUNNER_TEMP/superficies.md" ] \
+            || echo '_Ninguna._' > "$RUNNER_TEMP/superficies.md"
+
+          if [ -n "$blocked" ]; then
+            echo "::warning::$latest no es pineable — $blocked"
+          fi
+
+          echo "blocked=$blocked" >> "$GITHUB_OUTPUT"
+
+      - name: Mover el pin y abrir PR
+        if: steps.versions.outputs.up_to_date == 'false' && steps.artifacts.outputs.blocked == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          latest="${{ steps.versions.outputs.latest }}"
+          version="${{ steps.artifacts.outputs.version }}"
+          branch="upstream/${{ matrix.name }}-${version}"
+
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+            echo "Ya existe la rama $branch — no duplico el PR."
+            exit 0
+          fi
+
+          git config user.name  "upstream-watch"
+          git config user.email "actions@github.com"
+          git checkout -b "$branch"
+
+          git -C "${{ matrix.path }}" fetch --depth 1 origin "refs/tags/$latest:refs/tags/$latest"
+          git -C "${{ matrix.path }}" checkout "$latest"
+          git add "${{ matrix.path }}"
+
+          # El PR tiene que traer la combinación que se va a desplegar, no solo
+          # el pin. Si el compose se queda en la versión vieja, CI prueba una
+          # mezcla que nadie va a correr y el verde no significa nada.
+          if [ "${{ matrix.name }}" = "twenty" ]; then
+            env_var="TWENTY_TAG"
+            env_value="$version"
+          else
+            env_var="CHATWOOT_TAG"
+            env_value="${version}-ce"
+          fi
+
+          sed -i "s|^${env_var}=.*|${env_var}=${env_value}|" infra/env/.env.example
+          # El default del compose es la segunda copia del número, y la que manda
+          # cuando alguien levanta el stack sin .env.
+          sed -i "s|\${${env_var}:-[^}]*}|\${${env_var}:-${env_value}}|g" infra/docker-compose.yml
+          git add infra/env/.env.example infra/docker-compose.yml
+
+          # El SDK solo se toca si ese tag declara otro: en los patches no cambia.
+          sdk_nota="\`twenty-sdk\` se queda en la versión que ya está: ese tag declara la misma."
+
+          if [ "${{ steps.artifacts.outputs.sdk_cambia }}" = "true" ]; then
+            sdk="${{ steps.artifacts.outputs.sdk_version }}"
+            sed -i "s|\"twenty-sdk\": \".*\"|\"twenty-sdk\": \"$sdk\"|" apps/chat-app/package.json
+            sed -i "s|\"twenty-client-sdk\": \".*\"|\"twenty-client-sdk\": \"$sdk\"|" apps/chat-app/package.json
+            git add apps/chat-app/package.json
+            sdk_nota="\`twenty-sdk\` y \`twenty-client-sdk\` movidos a **$sdk**. Falta correr \`yarn install\` en \`apps/chat-app\` para actualizar el lock."
+          fi
+
+          git commit -m "${{ matrix.name }}: ${{ steps.versions.outputs.current }} → $latest"
+          git push origin "$branch"
+
+          {
+            cat <<BODY
+          Pin de \`${{ matrix.path }}\`: \`${{ steps.versions.outputs.current }}\` → \`$latest\`.
+          Tag de la imagen y \`.env.example\` ya movidos en este PR. $sdk_nota
+          BODY
+
+            # **Con guarda.** Desde #171 el script corre en los dos legs, así que
+            # el fichero existe siempre; la guarda se queda porque el coste es
+            # una línea y lo que evita ya pasó una vez: el `cat` a pelo mataba el
+            # paso entero —con `set -e`— justo después del push y antes de
+            # `gh pr create`. Rama sí, PR no, aviso ninguno. Así salió v4.18.0 y
+            # nadie se enteró (#162).
+            if [ -s "$RUNNER_TEMP/superficies.md" ]; then
+              printf '\n**Superficies de contrato que cambiaron:**\n\n'
+              # Sin here-doc: la lista lleva backticks y aquí van tal cual.
+              cat "$RUNNER_TEMP/superficies.md"
+
+              cat <<BODY
+
+          Ninguna lleva versión de formato ni se negocia en runtime, así que ningún
+          check automático las cubre: \`yarn twenty plan\` contra la versión nueva es
+          el único gate real del manifest.
+          BODY
+            fi
+
+            cat <<BODY
+
+          **Antes de mergear:**
+          - [ ] Leer las notas del release: https://github.com/${{ matrix.repo }}/releases/tag/$latest
+          - [ ] Tests de contrato en verde (\`ci.yml\`)
+          - [ ] \`yarn twenty plan\` contra la versión nueva, sin errores
+          - [ ] Si el salto cambia de minor, ampliar \`engines.twenty\` en \`apps/chat-app/package.json\` — a propósito no lo hace este PR: es la decisión que el rango existe para forzar
+          - [ ] Backup de ambas bases hecho antes de desplegar
+
+          Abierto automáticamente por \`upstream-watch\`.
+          BODY
+          } > "$RUNNER_TEMP/pr-body.md"
+
+          gh pr create \
+            --title "${{ matrix.name }}: subir a $latest" \
+            --body-file "$RUNNER_TEMP/pr-body.md"
+
+      - name: Avisar si el tag existe pero le falta alguna pieza
+        if: steps.versions.outputs.up_to_date == 'false' && steps.artifacts.outputs.blocked != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="${{ matrix.name }} ${{ steps.versions.outputs.latest }} no es pineable todavía"
+
+          if [ -n "$(gh issue list --search "$title in:title" --state open --json number --jq '.[0].number' || true)" ]; then
+            echo "Ya hay un issue abierto para esto."
+            exit 0
+          fi
+
+          gh issue create --title "$title" --body \
+            "Hay tag nuevo (\`${{ steps.versions.outputs.latest }}\`) pero: **${{ steps.artifacts.outputs.blocked }}**.
+
+          El pin se queda donde está. Para ver el detalle:
+
+          \`\`\`bash
+          node scripts/contrato-upstream.mjs ${{ steps.versions.outputs.latest }}
+          \`\`\`
+
+          Ojo con un falso positivo conocido: que \`twenty-sdk@<versión de la plataforma>\` no exista **no** bloquea nada. Upstream no sube el SDK en cada patch, así que la versión que cuenta es la que el propio tag declara en \`packages/twenty-sdk/package.json\`. Si este issue dice lo contrario, el que está mal es el script."
+
+      # El fallo de este workflow es invisible por definición: nadie mira las
+      # ejecuciones de un vigía que "no tiene nada que decir". Estuvo tres
+      # semanas en rojo y la versión nueva de Chatwoot pasó de largo (#162).
+      - name: Avisar si la vigilancia falló
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          title="upstream-watch falló vigilando ${{ matrix.name }}"
+
+          if [ -n "$(gh issue list --search "$title in:title" --state open --json number --jq '.[0].number' || true)" ]; then
+            echo "Ya hay un issue abierto para esto."
+            exit 0
+          fi
+
+          gh issue create --title "$title" --label bug --body \
+            "La ejecución de \`upstream-watch\` para **${{ matrix.name }}** falló.
+
+          Pin: \`${{ steps.versions.outputs.current }}\` · último tag: \`${{ steps.versions.outputs.latest }}\`
+
+          El log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Mientras esto esté en rojo, **una versión nueva puede salir sin que nadie se entere**: es exactamente lo que pasó con Chatwoot v4.18.0. Si la rama \`upstream/${{ matrix.name }}-*\` existe pero no hay PR, el push salió bien y lo que falló fue abrirlo."

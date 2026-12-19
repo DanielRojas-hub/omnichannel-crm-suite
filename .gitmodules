@@ -1,0 +1,8 @@
+[submodule "vendor/twenty"]
+	path = vendor/twenty
+	url = https://github.com/twentyhq/twenty.git
+	shallow = true
+[submodule "vendor/chatwoot"]
+	path = vendor/chatwoot
+	url = https://github.com/chatwoot/chatwoot.git
+	shallow = true

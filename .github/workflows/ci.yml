@@ -1,0 +1,465 @@
+name: ci
+
+# Levanta el stack completo, **despliega la app en él**, y prueba contra eso.
+#
+# Es lo que da sentido a `upstream-watch`: sin esto, mover el pin de un
+# submódulo sería un acto de fe. Con esto, un release que rompe una de nuestras
+# suposiciones sobre las APIs sale en rojo antes de tocar nada en producción.
+#
+# POR QUÉ UN SOLO JOB, Y NO DOS
+# El typecheck vivía aparte y **nunca pudo pasar**: `yarn install` pisa
+# `twenty-client-sdk` con el paquete de npm, cuyo esquema generado es genérico,
+# así que `tsc` se caía con veintitrés errores que parecían nuestros y no lo
+# eran (ESQUEMA §9). El cliente tipado contra nuestro workspace lo genera el
+# servidor, así que el typecheck necesita un servidor: o comparte stack con el
+# job de contrato, o no valida nada.
+#
+# El precio es que un error de tipos tarda lo que tarda levantar el stack en vez
+# de veinte segundos. Se paga a gusto: antes tardaba veinte segundos en dar una
+# respuesta que no servía.
+
+# Una sola vez: los dos jobs tienen que correr el mismo Node o el de unidad
+# estaría validando lo que el de abajo no compila. Repetido en dos sitios, se
+# desincroniza en el primer bump que se haga con prisa.
+env:
+  NODE_VERSION: '24.5.0'
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# AHORRO DE MINUTOS. El repo es privado y cada minuto sale de la cuota de la
+# cuenta; el 2026-09-13 se agotó y un CI se quedó 24 h sin runner. Tres ahorros:
+#
+#   1. Aquí: en un PR, un commit nuevo cancela la ejecución que seguía sobre el
+#      anterior, que ya no dice nada útil. Cada push a main va en su propio
+#      grupo, así que esos nunca se cancelan.
+#   2. y 3. En `.github/scripts/decidir-ci-largo.sh`, que corre en `unidad`: el
+#      job largo se salta si el cambio es solo documentación, o si el push a main
+#      es el merge de un PR que ya lo pasó sin que main se moviera entre medias.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  # Lo puro va aparte y **no** contradice lo de arriba: el typecheck necesitaba
+  # un servidor porque el cliente tipado lo genera el servidor. Estas dos cosas
+  # no necesitan nada. Meterlas en el job de abajo las haría esperar cinco
+  # minutos de Docker para comprobar que una función que suma arrays suma bien.
+  #
+  # (No es el «camino rápido» de #25: eso es que un error de TIPOS salga pronto,
+  # y eso sigue costando lo que cuesta levantar el stack.)
+  #
+  # Lo que sí es de #25 es validar las definiciones aquí: el script empaqueta los
+  # manifiestos con esbuild y los recorre, sin servidor ni cliente generado, así
+  # que una definición mal formada o un enum que no cuadra con su SELECT sale en
+  # un minuto y no en seis. Lo único del stack que necesita es el submódulo de
+  # Chatwoot, por un import; ver el paso que lo trae.
+  unidad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Lo que necesita `decidir-ci-largo.sh` para leer PRs, comparaciones y runs.
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      largo: ${{ steps.decision.outputs.largo }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Primero, y en este job y no en uno propio: un job aparte cobraría un
+      # minuto más en cada ejecución solo por decidir.
+      - name: ¿Hace falta el CI largo?
+        id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          ANTES: ${{ github.event.before }}
+          PR: ${{ github.event.pull_request.number }}
+        run: bash .github/scripts/decidir-ci-largo.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # La caché de descargas de Yarn 4 (`enableGlobalCache`: los zips en
+      # `~/.yarn/berry/cache`), no `node_modules`. Así no puede tapar lo que #19
+      # arregló: `twenty-client-sdk` se regenera contra el servidor en cada
+      # ejecución dentro de `node_modules`, y eso no se cachea nunca.
+      #
+      # `actions/cache` a mano y no `cache: yarn` de setup-node: ese decide entre
+      # Yarn 1 y Berry preguntando `yarn --version` en la raíz, donde no hay
+      # `packageManager`, y acabaría cacheando la carpeta de Yarn 1, que no usa
+      # nadie.
+      - name: Caché de descargas de Yarn
+        uses: actions/cache@v4
+        with:
+          path: ~/.yarn/berry/cache
+          key: yarn-berry-${{ runner.os }}-${{ hashFiles('apps/chat-app/yarn.lock', 'apps/subscriptions-app/yarn.lock') }}
+          restore-keys: |
+            yarn-berry-${{ runner.os }}-
+
+      - name: Instalar dependencias de la app
+        working-directory: apps/chat-app
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      # `--deny-warnings`, y no es celo: el linter llevaba configurado desde el
+      # principio con una regla que prohíbe importar `twenty-shared` en las
+      # logic functions para que su bundle no crezca, y **nadie la ejecutaba**.
+      # Un paso que avisa y no corta habría dejado las cosas igual.
+      - name: Linter
+        working-directory: apps/chat-app
+        run: yarn lint
+
+      - name: Tests unitarios
+        working-directory: apps/chat-app
+        run: yarn test
+
+      # El validador empaqueta los módulos de verdad, y uno de ellos importa
+      # código de Chatwoot: `handlers/chatwoot/attachments.ts` usa el remux de
+      # notas de voz de su WootWriter. Sin el submódulo, esbuild no resuelve ese
+      # import y el paso falla. Solo ese submódulo y a profundidad 1: el de
+      # Twenty no hace falta aquí, y este job existe para ser rápido.
+      - name: Traer el submódulo de Chatwoot
+        run: git submodule update --init --depth 1 vendor/chatwoot
+
+      - name: Validar las definiciones
+        working-directory: apps/chat-app
+        run: yarn validate:definitions
+
+      # La segunda app, con las mismas tres comprobaciones. Separadas y no en
+      # un bucle: cuando una falla, el nombre del paso dice cuál.
+      - name: Instalar dependencias de Subscriptions
+        working-directory: apps/subscriptions-app
+        run: yarn install --immutable
+
+      - name: Linter de Subscriptions
+        working-directory: apps/subscriptions-app
+        run: yarn lint
+
+      - name: Tests unitarios de Subscriptions
+        working-directory: apps/subscriptions-app
+        run: yarn test
+
+      - name: Validar las definiciones de Subscriptions
+        working-directory: apps/subscriptions-app
+        run: yarn validate:definitions
+
+  # Espera a `unidad`, que decide si hace falta, y no corre si las pruebas
+  # unitarias fallan: once minutos de stack no arreglan un test roto.
+  ci:
+    needs: unidad
+    if: needs.unidad.outputs.largo == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # La caché de descargas de Yarn 4 (`enableGlobalCache`: los zips en
+      # `~/.yarn/berry/cache`), no `node_modules`. Así no puede tapar lo que #19
+      # arregló: `twenty-client-sdk` se regenera contra el servidor en cada
+      # ejecución dentro de `node_modules`, y eso no se cachea nunca.
+      #
+      # `actions/cache` a mano y no `cache: yarn` de setup-node: ese decide entre
+      # Yarn 1 y Berry preguntando `yarn --version` en la raíz, donde no hay
+      # `packageManager`, y acabaría cacheando la carpeta de Yarn 1, que no usa
+      # nadie.
+      - name: Caché de descargas de Yarn
+        uses: actions/cache@v4
+        with:
+          path: ~/.yarn/berry/cache
+          key: yarn-berry-${{ runner.os }}-${{ hashFiles('apps/chat-app/yarn.lock', 'apps/subscriptions-app/yarn.lock') }}
+          restore-keys: |
+            yarn-berry-${{ runner.os }}-
+
+      - name: Generar secretos del entorno de CI
+        run: ./infra/scripts/gen-secrets.sh
+
+      # Explícito para que el `up` no intente bajarse una imagen que se
+      # construye aquí. Sin esto el log abre con `pull access denied` sobre
+      # `twenty-chatwoot-suite/chatwoot`, que no rompe nada —los servicios la
+      # encuentran ya etiquetada— pero manda a leer un log de 120 líneas
+      # buscando un problema que no existe.
+      - name: Construir la imagen parcheada de Chatwoot
+        working-directory: infra
+        run: docker compose --env-file .env build chatwoot-prepare
+
+      - name: Levantar el stack
+        working-directory: infra
+        run: docker compose --env-file .env up -d --wait --wait-timeout 600
+
+      - name: Estado de los servicios
+        if: always()
+        working-directory: infra
+        run: docker compose --env-file .env ps
+
+      - name: Crear el platform app de Chatwoot
+        working-directory: infra
+        run: |
+          set -euo pipefail
+          token=$(docker compose --env-file .env exec -T chatwoot-rails \
+            bundle exec rails runner '
+              app = PlatformApp.find_by(name: "twenty-bridge") || PlatformApp.create!(name: "twenty-bridge")
+              puts "TOKEN=#{app.access_token.token}"
+            ' 2>/dev/null | grep "^TOKEN=" | cut -d= -f2)
+          # Se escribe en el .env sin pasar por los logs.
+          sed -i "s|^CHATWOOT_PLATFORM_APP_TOKEN=.*|CHATWOOT_PLATFORM_APP_TOKEN=$token|" .env
+          echo "::add-mask::$token"
+
+      # Un Twenty recién levantado no tiene ni workspace ni usuario, así que no
+      # hay dónde instalar la app. `--light` siembra solo el workspace Apple con
+      # cinco registros por objeto, que es todo lo que hace falta.
+      - name: Sembrar el workspace de Twenty
+        working-directory: infra
+        run: |
+          set -euo pipefail
+          docker compose --env-file .env exec -T twenty-server \
+            yarn command:prod workspace:seed:dev --light
+
+          # El id NO se escribe a mano. Es una constante de Twenty
+          # (`SEED_APPLE_WORKSPACE_ID`) que además se puede sobreescribir con
+          # `E2E_SEED_WORKSPACE_ID`, así que copiarla aquí es apostar a que
+          # upstream no la toque — y cuando la tocara, esto fallaría con
+          # «Workspace not found», que no señala a este fichero.
+          ws=$(docker compose --env-file .env exec -T twenty-db \
+            psql -U postgres -d default -t -A \
+            -c 'select id from core.workspace order by "createdAt" limit 1')
+          ws=$(printf '%s' "$ws" | tr -d '[:space:]')
+
+          if [ -z "$ws" ]; then
+            echo "La semilla no dejó ningún workspace en core.workspace."
+            exit 1
+          fi
+
+          echo "workspace sembrado: $ws"
+          echo "WORKSPACE_ID=$ws" >> "$GITHUB_ENV"
+
+      # Sembrar deja el workspace en la versión base, no en la del servidor, y
+      # el manifiesto de la app declara `engines.twenty` (>=2.42.0 <2.43.0). El
+      # servidor lo contrasta contra la versión de upgrade **completada**, así
+      # que sin esto el apply muere con «this workspace has only completed the
+      # upgrade to 2.37.0». Ver ESQUEMA §9.
+      - name: Subir el workspace a la versión del servidor
+        working-directory: infra
+        run: docker compose --env-file .env exec -T twenty-server yarn command:prod upgrade
+
+      # Con el comando del propio Twenty, no acuñando el JWT a mano: la clave de
+      # firma no es APP_SECRET sino una derivada por workspace
+      # (`sha256(APP_SECRET + workspaceId + tipo)`, jwt-wrapper.service.ts:187), y
+      # reproducir eso aquí era una copia que se desincroniza sola en cuanto
+      # upstream la toque.
+      - name: Crear la clave de API y configurar la CLI
+        working-directory: infra
+        # `set +e` explícito, y no basta con omitir `set -e`: GitHub invoca el
+        # script con `bash -e {0}`, así que el flag ya viene puesto desde fuera y
+        # solo se quita apagándolo. Aquí se espera que algún comando falle y lo
+        # que importa es **imprimir por qué**; con `-e`, un `grep` sin
+        # coincidencias mataba el paso antes del diagnóstico y CI solo decía
+        # «exit code 1».
+        run: |
+          set +e
+          set -uo pipefail
+
+          # `-e NODE_ENV=test` porque el comando está cerrado a entornos de
+          # desarrollo o test (`generate-api-key.command.ts:85`). CI es
+          # exactamente un entorno de test, así que no es un rodeo: es decirle
+          # la verdad. Solo afecta a este proceso de un solo uso.
+          salida=$(docker compose --env-file .env exec -e NODE_ENV=test -T twenty-server \
+            yarn command:prod workspace:generate-api-key \
+              --workspace-id "$WORKSPACE_ID" \
+              --name ci 2>&1 | sed 's/\x1b\[[0-9;]*m//g')
+
+          key=$(printf '%s' "$salida" | grep -oE 'TOKEN:[A-Za-z0-9._-]+' | head -1 | cut -d: -f2-)
+
+          if [ -z "$key" ]; then
+            echo "───── no se pudo extraer el token; salida del comando ─────"
+            printf '%s\n' "$salida" | grep -vE 'InstanceLoader|dependencies initialized' | tail -40
+            echo "──────────────────────────────────────────────────────────"
+            exit 1
+          fi
+
+          echo "::add-mask::$key"
+          mkdir -p ~/.twenty
+          printf '{"version":1,"defaultRemote":"ci","remotes":{"ci":{"apiUrl":"http://localhost:3000","apiKey":"%s"}}}' "$key" > ~/.twenty/config.json
+          echo "TWENTY_API_KEY=$key" >> "$GITHUB_ENV"
+          echo "clave creada y CLI configurada"
+
+      # El comando crea la clave **con** rol de admin
+      # (`generate-api-key.command.ts:127`), pero el servidor respondía
+      # `API_KEY_NO_ROLE_ASSIGNED`: lo que hay en medio es la caché de permisos,
+      # poblada al arrancar y ciega a una clave creada después. Se vacía y se
+      # reinicia, que cubre tanto la de Redis como la que vive en memoria.
+      - name: Vaciar la caché y reiniciar el servidor
+        working-directory: infra
+        run: |
+          set -euo pipefail
+
+          # `cache:flush` es el único que puede fallar sin consecuencias: si la
+          # caché no existía, reiniciar detrás cumple igual. Los reinicios, no:
+          # si alguno falla, todo lo que viene después mide otra cosa.
+          docker compose --env-file .env exec -T twenty-server \
+            yarn command:prod cache:flush 2>&1 | tail -3 || \
+            echo "cache:flush falló; el reinicio de abajo cubre lo mismo"
+          # El worker corre dentro del proceso del servidor: un reinicio basta.
+          docker compose --env-file .env restart twenty-server
+          docker compose --env-file .env up -d --wait --wait-timeout 300
+
+      # Vale la pena tenerlo: en la primera vuelta cortó justo aquí, con la
+      # clave mal firmada, en vez de dejar que el fallo apareciera tres pasos más
+      # abajo disfrazado de otra cosa.
+      #
+      # Solo corta si el problema es de credenciales. Un 400 significa que el
+      # token se aceptó y la petición no gustó, que es otra conversación y no
+      # bloquea al `apply`.
+      - name: Comprobar que la clave autentica
+        run: |
+          set +e
+          respuesta=$(curl -s -w '\n%{http_code}' \
+            -H "Authorization: Bearer $TWENTY_API_KEY" \
+            'http://localhost:3000/rest/people?limit=1')
+          code=$(printf '%s' "$respuesta" | tail -1)
+          cuerpo=$(printf '%s' "$respuesta" | sed '$d')
+
+          echo "GET /rest/people -> $code"
+          printf '%s\n' "$cuerpo" | head -5
+
+          # `000` es lo que `%{http_code}` devuelve cuando curl NI SIQUIERA
+          # conectó, y con el `case` anterior caía en el comodín y el paso decía
+          # «la clave autentica» con el servidor caído. Un paso que existe para
+          # cortar temprano no puede pasar cuando no ha comprobado nada.
+          case "$code" in
+            401|403)  echo "La clave no autentica."; exit 1 ;;
+            000|'')   echo "No hubo respuesta del servidor: no se ha comprobado nada."; exit 1 ;;
+            [2-4][0-9][0-9]) echo "La clave autentica (HTTP $code)." ;;
+            *)        echo "Respuesta inesperada: HTTP $code"; exit 1 ;;
+          esac
+
+      - name: Instalar dependencias de la app
+        working-directory: apps/chat-app
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      # Despliega la app **y** regenera `twenty-client-sdk` contra el esquema de
+      # este workspace. Los dos pasos siguientes dependen de esto: sin la app no
+      # existe la ruta del webhook, y sin el cliente el typecheck no valida.
+      - name: Desplegar la app y generar el cliente tipado
+        working-directory: apps/chat-app
+        run: yarn twenty apply
+
+      - name: Typecheck
+        working-directory: apps/chat-app
+        run: yarn typecheck
+
+      - name: Validar las definiciones
+        working-directory: apps/chat-app
+        run: yarn validate:definitions
+
+      # Subscriptions se despliega **después** de Chat y en el mismo workspace,
+      # y desde el 2026-09-26 no puede ser de otra forma: cuelga de la pestaña
+      # «Cliente» de la conversación de Chat los datos del cliente, sus
+      # suscripciones y sus pagos, y sin ella el apply falla. Además
+      # sus workflows enlazan con las acciones de aviso de Chat, y el apply de
+      # cada app regenera el cliente tipado contra el esquema de las dos.
+      - name: Instalar dependencias de Subscriptions
+        working-directory: apps/subscriptions-app
+        run: yarn install --immutable
+
+      - name: Desplegar Subscriptions y generar su cliente tipado
+        working-directory: apps/subscriptions-app
+        run: yarn twenty apply
+
+      - name: Typecheck de Subscriptions
+        working-directory: apps/subscriptions-app
+        run: yarn typecheck
+
+      - name: Validar las definiciones de Subscriptions
+        working-directory: apps/subscriptions-app
+        run: yarn validate:definitions
+
+      # La cuenta de Chatwoot se aprovisiona con el mismo script que en Railway
+      # (runbook §10 y §11), y no con una cuenta suelta como antes (#26): así el
+      # camino de una instalación de verdad queda probado en cada PR, y las sondas
+      # corren contra un workspace aprovisionado, que es el único que acepta
+      # webhooks (#42). El hook post-instalación no sirve aquí: una app LOCAL no
+      # pasa por la instalación (docs/pendientes.md).
+      - name: Aprovisionar la cuenta de Chatwoot como en producción
+        working-directory: infra
+        run: |
+          set -euo pipefail
+
+          # §10 · variables de la app. Son de la app, dentro de Twenty, no del
+          # entorno del contenedor: viven en las variables de su registro
+          # (`applicationRegistrationVariable`), que el `apply` crea vacías desde
+          # `serverVariables`. `applicationVariable` es otra tabla y aquí no tiene
+          # filas.
+          # APPLICATION_UNIVERSAL_IDENTIFIER de apps/chat-app/src/constants/universal-identifiers.ts
+          app='7e474eb8-76ed-4d6f-bafb-6f3178b79353'
+          query='mutation($input: UpdateApplicationRegistrationVariableInput!) { updateApplicationRegistrationVariable(input: $input) { key isFilled } }'
+          sql() {
+            docker compose --env-file .env exec -T twenty-db psql -U postgres -d default -t -A -c "$1"
+          }
+          poner_variable() {
+            local clave=$1 valor=$2 var_id respuesta
+            var_id=$(sql "SELECT v.id FROM core.\"applicationRegistrationVariable\" v JOIN core.\"applicationRegistration\" r ON r.id = v.\"applicationRegistrationId\" WHERE r.\"universalIdentifier\" = '$app' AND v.key = '$clave'")
+            if [ -z "$var_id" ]; then
+              echo "La app no tiene la variable $clave en su registro. Variables que sí tiene:"
+              sql "SELECT v.key FROM core.\"applicationRegistrationVariable\" v JOIN core.\"applicationRegistration\" r ON r.id = v.\"applicationRegistrationId\" WHERE r.\"universalIdentifier\" = '$app'"
+              exit 1
+            fi
+            respuesta=$(jq -n --arg q "$query" --arg v "$valor" --arg id "$var_id" \
+                '{query: $q, variables: {input: {id: $id, update: {value: $v}}}}' \
+              | curl -s -X POST http://localhost:3000/metadata \
+                  -H "Authorization: Bearer $TWENTY_API_KEY" \
+                  -H 'content-type: application/json' \
+                  --data @-)
+            if ! printf '%s' "$respuesta" | jq -e '.data.updateApplicationRegistrationVariable.isFilled == true' > /dev/null; then
+              echo "No se pudo poner $clave en la app:"
+              printf '%s\n' "$respuesta" | head -c 600
+              exit 1
+            fi
+            echo "$clave puesto en la app"
+          }
+
+          # La que firma `register-account`.
+          ops=$(grep '^OPS_SHARED_SECRET=' .env | cut -d= -f2)
+          echo "::add-mask::$ops"
+          poner_variable OPS_SHARED_SECRET "$ops"
+
+          # El secreto de respaldo del receptor. Producción no lo necesita (§10),
+          # pero sin él la sonda «El receptor rechaza un evento bien firmado de
+          # otra cuenta» no llega al cruce de cuenta: el receptor corta antes, por
+          # falta de secreto, y la sonda no probaba nada.
+          respaldo=$(grep '^CHATWOOT_WEBHOOK_SECRET=' .env | cut -d= -f2)
+          echo "::add-mask::$respaldo"
+          poner_variable CHATWOOT_WEBHOOK_SECRET "$respaldo"
+
+          # §11 · cuenta, agente, webhook de vuelta y `register-account` firmado.
+          # Chatwoot llega a Twenty por la red de Docker, no por el puerto publicado.
+          PT=$(grep '^CHATWOOT_PLATFORM_APP_TOKEN=' .env | cut -d= -f2)
+          echo "::add-mask::$PT"
+          CW=http://localhost:3001 TW=http://localhost:3000 TW_WEBHOOK=http://twenty-server:3000 \
+            OPS="$ops" PT="$PT" python3 scripts/provision-workspace.py
+
+      - name: Tests de contrato
+        run: node tests/contract/run.mjs
+
+      - name: Logs si algo falló
+        if: failure()
+        working-directory: infra
+        run: docker compose --env-file .env logs --tail=120

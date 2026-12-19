@@ -1,0 +1,35 @@
+{
+  "name": "@twenty-chatwoot/subscriptions-app",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": "^24.5.0",
+    "npm": "please-use-yarn",
+    "yarn": ">=4.0.2",
+    "twenty": ">=2.42.0 <2.43.0"
+  },
+  "packageManager": "yarn@4.13.0",
+  "scripts": {
+    "twenty": "twenty",
+    "typecheck": "tsc --noEmit",
+    "validate:definitions": "node scripts/validate-definitions.mjs",
+    "translations:extract": "yarn twenty dev:translations-extract --locale es-ES",
+    "test": "node --import ./scripts/test-resolver.mjs --test 'tests/**/*.test.ts'",
+    "lint": "oxlint --deny-warnings"
+  },
+  "devDependencies": {
+    "@tabler/icons-react": "^3.31.0",
+    "@types/node": "^24.7.2",
+    "@types/react": "^19.0.0",
+    "monaco-editor": "portal:../../stubs/monaco-editor",
+    "oxlint": "^1.82.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "styled-components": "^6",
+    "twenty-client-sdk": "2.42.0",
+    "twenty-sdk": "2.42.0",
+    "twenty-ui": "2.42.0",
+    "typescript": "^5.9.3"
+  }
+}

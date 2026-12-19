@@ -1,0 +1,6 @@
+{
+  "name": "twenty-chatwoot-suite-infra",
+  "private": true,
+  "type": "module",
+  "dependencies": { "railway": "3.11.0" }
+}

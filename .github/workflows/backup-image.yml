@@ -1,0 +1,76 @@
+name: backup-image
+
+# Construye la imagen de la copia diaria de las bases (#64) y la publica en GHCR.
+# Es la hermana de `chatwoot-image.yml`, y por lo mismo: Railway corre la imagen
+# anclada por digest en `.railway/railway.ts` (`BACKUP_IMAGE`), y moverla es un
+# paso manual a propósito. El digest sale en el resumen del job.
+#
+# Mientras GitHub Actions siga sin minutos, esto no corre: el runbook de Railway
+# («Copias de las bases») explica cómo construirla y publicarla a mano.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infra/backup.Dockerfile'
+      - 'infra/backup-db.sh'
+      - '.github/workflows/backup-image.yml'
+  workflow_dispatch:
+
+# Dos runs a la vez empujarían el mismo tag: se encolan, no se cancelan.
+concurrency:
+  group: backup-image
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+        # El Dockerfile solo copia `infra/backup-db.sh`.
+        with:
+          submodules: false
+
+      # GHCR exige el path en minúsculas y el owner puede tener mayúsculas.
+      - name: Normalizar el nombre de la imagen
+        id: imagen
+        run: echo "ref=ghcr.io/$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')/db-backup" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          # La raíz del repo, como la de Chatwoot; `.dockerignore` recorta lo demás.
+          context: .
+          file: infra/backup.Dockerfile
+          # Railway corre en amd64.
+          platforms: linux/amd64
+          push: true
+          # El tag es para humanos: el commit del que sale. Se despliega el digest.
+          tags: ${{ steps.imagen.outputs.ref }}:${{ github.sha }}
+
+      - name: Publicar el digest en el resumen
+        run: |
+          {
+            echo "## Imagen publicada"
+            echo
+            echo '```'
+            echo "${{ steps.imagen.outputs.ref }}@${{ steps.build.outputs.digest }}"
+            echo '```'
+            echo
+            echo "Pegar ese valor en \`BACKUP_IMAGE\` en \`.railway/railway.ts\` y seguir el runbook de Railway («Copias de las bases»)."
+          } >> "$GITHUB_STEP_SUMMARY"
