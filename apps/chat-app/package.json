@@ -26,8 +26,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "styled-components": "^6",
-    "twenty-client-sdk": "2.42.0",
-    "twenty-sdk": "2.42.0",
+    "twenty-client-sdk": "2.74.0",
+    "twenty-sdk": "2.74.0",
     "twenty-ui": "2.42.0",
     "typescript": "^5.9.3"
   }

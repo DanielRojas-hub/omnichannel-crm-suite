@@ -86,7 +86,7 @@ services:
     restart: unless-stopped
 
   twenty-server:
-    image: twentycrm/twenty:${TWENTY_TAG:-v2.42.6}
+    image: twentycrm/twenty:${TWENTY_TAG:-v2.74.0}
     # EL WORKER CORRE AQUÍ DENTRO, no en su propio contenedor: `--require` carga
     # el worker de Twenty (`dist/queue-worker/queue-worker`) en el mismo proceso
     # de Node que el servidor. Dos procesos eran ~1,3 GB; uno, ~0,65 GB. El
