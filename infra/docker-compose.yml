@@ -155,8 +155,8 @@ services:
       context: ..
       dockerfile: infra/chatwoot.Dockerfile
       args:
-        CHATWOOT_TAG: ${CHATWOOT_TAG:-v4.18.0-ce}
-    image: twenty-chatwoot-suite/chatwoot:${CHATWOOT_TAG:-v4.18.0-ce}-parcheado
+        CHATWOOT_TAG: ${CHATWOOT_TAG:-v4.21.0-ce}
+    image: twenty-chatwoot-suite/chatwoot:${CHATWOOT_TAG:-v4.21.0-ce}-parcheado
     environment: *chatwoot-env
     entrypoint: ["docker/entrypoints/rails.sh"]
     # Además de migrar, hace dos cosas que Chatwoot no hace solo:
@@ -189,7 +189,7 @@ services:
     restart: "no"
 
   chatwoot-rails:
-    image: twenty-chatwoot-suite/chatwoot:${CHATWOOT_TAG:-v4.18.0-ce}-parcheado
+    image: twenty-chatwoot-suite/chatwoot:${CHATWOOT_TAG:-v4.21.0-ce}-parcheado
     environment: *chatwoot-env
     entrypoint: ["docker/entrypoints/rails.sh"]
     # Puma con Sidekiq dentro: no hay servicio aparte (infra/chatwoot-puma.rb).
